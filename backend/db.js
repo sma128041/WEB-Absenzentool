@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import Database from 'better-sqlite3'; 
 import { resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';
 
