@@ -1,4 +1,4 @@
-# WEB-Absenzentool
+# WEB-Absenzentool 
 ## Installation und Start
 
 ### 1. Node.js und Git installieren (einmalig)
