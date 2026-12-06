@@ -222,4 +222,84 @@ router.patch('/:id/status', (req, res) => {
     res.status(500).json({ fehler: 'Der Status konnte nicht gespeichert werden.' });
   }
 });
+
+/**
+ * Lädt eine Absenz zum Ändern oder Löschen und prüft, ob die Person das darf.
+ * @param {string} idText - die ID aus der Adresse
+ * @param {{id: number, rolle: string}} person - die angemeldete Person
+ * @returns {{absenz?: Object, httpStatus?: number, fehler?: string}} die Absenz oder der Fehler
+ */
+function ladeAenderbareAbsenz(idText, person) {
+  const id = Number(idText);
+
+  const absenz = Number.isInteger(id)
+    ? db.prepare(`
+        SELECT absenzen.*, unterricht.dozierende_id
+        FROM absenzen
+        JOIN unterricht ON absenzen.unterricht_id = unterricht.id
+        WHERE absenzen.id = ?
+      `).get(id)
+    : undefined;
+
+  if (absenz === undefined) {
+    return { httpStatus: 404, fehler: 'Diese Absenz gibt es nicht.' };
+  }
+  if (person.rolle !== ROLLE.DOZIERENDE || absenz.dozierende_id !== person.id) {
+    return { httpStatus: 403, fehler: 'Nur die Dozierenden des Unterrichts dürfen das.' };
+  }
+  return { absenz };
+}
+
+// PUT /api/absenzen/:id – Datum, Lektionen und Grund einer unentschuldigten Absenz ändern
+router.put('/:id', (req, res) => {
+  const { absenz, httpStatus, fehler } = ladeAenderbareAbsenz(req.params.id, req.benutzer);
+  if (absenz === undefined) {
+    return res.status(httpStatus).json({ fehler });
+  }
+
+  if (absenz.status !== STATUS.UNENTSCHULDIGT) {
+    return res.status(400).json({ fehler: 'Nur unentschuldigte Absenzen können bearbeitet werden.' });
+  }
+
+  const { datum, lektionen, grund } = req.body ?? {};
+
+  // Dieselben Prüfungen wie beim Erfassen, Person, Unterricht und Status bleiben gleich
+  const pruefFehler = pruefeAbsenz({
+    studentId: absenz.student_id,
+    unterrichtId: absenz.unterricht_id,
+    status: absenz.status,
+    datum,
+    lektionen,
+  });
+  if (pruefFehler !== null) {
+    return res.status(400).json({ fehler: pruefFehler });
+  }
+
+  try {
+    db.prepare('UPDATE absenzen SET datum = ?, lektionen = ?, grund = ? WHERE id = ?')
+      .run(datum, lektionen, grund ?? null, absenz.id);
+    res.json(db.prepare('SELECT * FROM absenzen WHERE id = ?').get(absenz.id));
+  } catch (dbFehler) {
+    if (dbFehler.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      return res.status(409).json({ fehler: 'Für diese Person ist an diesem Tag in diesem Unterricht schon eine Absenz erfasst.' });
+    }
+    res.status(500).json({ fehler: 'Die Absenz konnte nicht gespeichert werden.' });
+  }
+});
+
+// DELETE /api/absenzen/:id – Absenz samt Verlauf löschen
+router.delete('/:id', (req, res) => {
+  const { absenz, httpStatus, fehler } = ladeAenderbareAbsenz(req.params.id, req.benutzer);
+  if (absenz === undefined) {
+    return res.status(httpStatus).json({ fehler });
+  }
+
+  try {
+    db.prepare('DELETE FROM absenzen WHERE id = ?').run(absenz.id);
+    res.json({ geloescht: true, id: absenz.id });
+  } catch (dbFehler) {
+    res.status(500).json({ fehler: 'Die Absenz konnte nicht gelöscht werden.' });
+  }
+});
+
 export default router;
