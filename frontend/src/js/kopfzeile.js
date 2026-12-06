@@ -5,13 +5,15 @@ import { ROLLE_TEXT } from './konstanten.js';
 /**
  * Füllt das Dropdown «Angemeldet als» mit allen Personen und merkt sich die Auswahl.
  * Beim Wechseln wird die Seite neu geladen, damit alles mit der neuen Person startet.
- * @returns {Promise<void>}
+ * @returns {Promise<{id: number, rolle: string}|null>} die angemeldete Person oder null
  */
 export async function initialisiereKopfzeile() {
   const auswahl = document.querySelector('#benutzer-select');
   if (auswahl === null) {
-    return;
+    return null;
   }
+
+  let angemeldet = null;
 
   try {
     const personen = await ladeDaten('/api/benutzer');
@@ -24,6 +26,7 @@ export async function initialisiereKopfzeile() {
     }
 
     auswahl.value = String(holeBenutzerId());
+    angemeldet = personen.find((person) => person.id === holeBenutzerId()) ?? null;
   } catch (fehler) {
     console.error('Personen konnten nicht geladen werden:', fehler);
   }
@@ -32,4 +35,6 @@ export async function initialisiereKopfzeile() {
     setzeBenutzerId(Number(auswahl.value));
     window.location.reload();
   });
+
+  return angemeldet;
 }

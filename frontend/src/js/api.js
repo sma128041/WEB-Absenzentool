@@ -22,7 +22,9 @@ function baueHeader(mitBody) {
 export async function ladeDaten(url) {
   const antwort = await fetch(url, { headers: baueHeader(false) });
   if (!antwort.ok) {
-    throw new Error(`Laden von ${url} fehlgeschlagen (Status ${antwort.status})`);
+    const fehler = new Error(`Laden von ${url} fehlgeschlagen (Status ${antwort.status})`);
+    fehler.status = antwort.status;
+    throw fehler;
   }
   return antwort.json();
 }

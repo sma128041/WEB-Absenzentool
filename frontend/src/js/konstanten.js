@@ -32,3 +32,19 @@ export const ROLLE_TEXT = {
   [ROLLE.DOZIERENDE]: 'Dozierende',
   [ROLLE.SCHULLEITUNG]: 'Schulleitung',
 };
+
+/** Mindestlänge der Begründung beim Entschuldigen. */
+export const MIN_BEGRUENDUNG = 10;
+
+/**
+ * Erlaubte Statusübergänge: von welchem Status zu welchem, und welche Rolle darf das.
+ * Muss mit backend/konstanten.js übereinstimmen.
+ */
+export const UEBERGAENGE = {
+  [STATUS.UNENTSCHULDIGT]: { [STATUS.EINGEREICHT]: ROLLE.STUDIERENDE },
+  [STATUS.GEMELDET]: { [STATUS.ENTSCHULDIGT]: ROLLE.DOZIERENDE },
+  [STATUS.EINGEREICHT]: {
+    [STATUS.ENTSCHULDIGT]: ROLLE.DOZIERENDE,
+    [STATUS.ABGELEHNT]: ROLLE.DOZIERENDE,
+  },
+};
