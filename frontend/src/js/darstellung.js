@@ -1,3 +1,4 @@
+import { STATUS_TEXT } from './konstanten.js';
 /**
  * Füllt ein Dropdown mit Optionen aus einer Liste.
  * @param {HTMLSelectElement} dropdown - das <select>-Element
@@ -12,15 +13,6 @@ export function fuelleDropdown(dropdown, eintraege, textFeld) {
     dropdown.append(option);
   }
 }
-
-// Anzeigetexte zu den Statuswerten aus der Datenbank
-const STATUS_TEXT = {
-  gemeldet: 'Gemeldet',
-  unentschuldigt: 'Unentschuldigt',
-  eingereicht: 'Entschuldigung eingereicht',
-  entschuldigt: 'Entschuldigt',
-  abgelehnt: 'Abgelehnt',
-};
 
 /**
  * Wandelt ein Datum von "2026-10-28" in "28.10.2026" um.

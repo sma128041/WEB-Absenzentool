@@ -1,3 +1,4 @@
+import { STARTSTATUS } from '../konstanten.js';
 import { Router } from "express";
 import db from "../db.js";
 
@@ -15,12 +16,6 @@ router.get('/', (req, res) => {
   `).all();
   res.json(absenzen);
 });
-
-// Startzustände beim Erfassen und wer sie auslöst (für den Verlauf)
-const STARTSTATUS = {
-  gemeldet: 'studierende',      // Studierende melden im Voraus
-  unentschuldigt: 'dozierende', // Dozierende erfassen im Unterricht
-};
 
 /**
  * Prüft die Eingaben für eine neue Absenz.
