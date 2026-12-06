@@ -48,3 +48,9 @@ export const UEBERGAENGE = {
     [STATUS.ABGELEHNT]: ROLLE.DOZIERENDE,
   },
 };
+
+/** Welchen Status jede Rolle beim Erfassen setzt: Studierende melden, Dozierende erfassen. */
+export const ERFASSUNGSSTATUS = {
+  [ROLLE.STUDIERENDE]: STATUS.GEMELDET,
+  [ROLLE.DOZIERENDE]: STATUS.UNENTSCHULDIGT,
+};

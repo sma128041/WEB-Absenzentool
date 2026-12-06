@@ -13,7 +13,7 @@ app.use(express.json());
 app.use('/api/faecher', faecherRouter);
 app.use('/api/absenzen', ladeBenutzer, absenzenRouter);
 app.use('/api/benutzer', benutzerRouter);
-app.use('/api/unterricht', unterrichtRouter);
+app.use('/api/unterricht', ladeBenutzer, unterrichtRouter);
 app.use('/api/klassen', klassenRouter);
 
 app.get('/api/health', (req, res) => {

@@ -1,6 +1,19 @@
 import { ladeDaten } from './api.js';
 import { holeBenutzerId, setzeBenutzerId } from './sitzung.js';
-import { ROLLE_TEXT } from './konstanten.js';
+import { ROLLE, ROLLE_TEXT } from './konstanten.js';
+
+/**
+ * Blendet alle Links zur Seite «Absenz erfassen» aus, wenn die Rolle keine Absenzen erfassen darf.
+ * @param {{rolle: string}|null} person - die angemeldete Person
+ */
+function blendeErfassenAus(person) {
+  if (person?.rolle !== ROLLE.SCHULLEITUNG) {
+    return;
+  }
+  for (const link of document.querySelectorAll('a[href="/erfassen.html"]')) {
+    (link.closest('li') ?? link).hidden = true;
+  }
+}
 
 /**
  * Füllt das Dropdown «Angemeldet als» mit allen Personen und merkt sich die Auswahl.
@@ -14,6 +27,7 @@ export async function initialisiereKopfzeile() {
   }
 
   let angemeldet = null;
+  
 
   try {
     const personen = await ladeDaten('/api/benutzer');
@@ -30,6 +44,8 @@ export async function initialisiereKopfzeile() {
   } catch (fehler) {
     console.error('Personen konnten nicht geladen werden:', fehler);
   }
+  
+  blendeErfassenAus(angemeldet);
 
   auswahl.addEventListener('change', () => {
     setzeBenutzerId(Number(auswahl.value));
