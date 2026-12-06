@@ -19,3 +19,5 @@ npm-debug.log*
 
 # Datenbankdateien (werden mit npm run init-db neu erzeugt)
 backend/data/
+
+# docs/nachweise/.gitkeep hält den Nachweisordner im Repository
