@@ -25,3 +25,16 @@ export const STARTSTATUS = {
 
 /** Mindestlänge der Begründung beim Akzeptieren oder Ablehnen. */
 export const MIN_BEGRUENDUNG = 10;
+
+/**
+ * Erlaubte Statusübergänge: von welchem Status zu welchem, und welche Rolle darf das.
+ * Alles, was hier nicht steht, ist ein ungültiger Übergang.
+ */
+export const UEBERGAENGE = {
+  [STATUS.UNENTSCHULDIGT]: { [STATUS.EINGEREICHT]: ROLLE.STUDIERENDE },
+  [STATUS.GEMELDET]: { [STATUS.ENTSCHULDIGT]: ROLLE.DOZIERENDE },
+  [STATUS.EINGEREICHT]: {
+    [STATUS.ENTSCHULDIGT]: ROLLE.DOZIERENDE,
+    [STATUS.ABGELEHNT]: ROLLE.DOZIERENDE,
+  },
+};

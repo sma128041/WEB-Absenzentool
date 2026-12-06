@@ -1,4 +1,4 @@
-import { STARTSTATUS } from '../konstanten.js';
+import { STARTSTATUS, STATUS, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG } from '../konstanten.js';
 import { Router } from "express";
 import db from "../db.js";
 
@@ -116,4 +116,66 @@ router.post('/', (req, res) => {
   }
 });
 
+// PATCH /api/absenzen/:id/status – Status ändern (entschuldigen, beurteilen, bestätigen)
+router.patch('/:id/status', (req, res) => {
+  const id = Number(req.params.id);
+  const { status: neuerStatus, begruendung } = req.body ?? {};
+
+  // 1. Absenz laden (mit der Dozierenden des Unterrichts)
+  const absenz = Number.isInteger(id)
+    ? db.prepare(`
+        SELECT absenzen.*, unterricht.dozierende_id
+        FROM absenzen
+        JOIN unterricht ON absenzen.unterricht_id = unterricht.id
+        WHERE absenzen.id = ?
+      `).get(id)
+    : undefined;
+
+  if (absenz === undefined) {
+    return res.status(404).json({ fehler: 'Diese Absenz gibt es nicht.' });
+  }
+
+  // 2. Ist der Übergang erlaubt?
+  const erlaubteRolle = UEBERGAENGE[absenz.status]?.[neuerStatus];
+  if (erlaubteRolle === undefined) {
+    return res.status(400).json({ fehler: 'Dieser Statuswechsel ist nicht erlaubt.' });
+  }
+
+  // 3. Darf diese Person das? (richtige Rolle und die eigene Absenz bzw. der eigene Unterricht)
+  const person = req.benutzer;
+  const istBetroffen = person.rolle === ROLLE.STUDIERENDE
+    ? absenz.student_id === person.id
+    : absenz.dozierende_id === person.id;
+
+  if (person.rolle !== erlaubteRolle || !istBetroffen) {
+    return res.status(403).json({ fehler: 'Du darfst diesen Statuswechsel nicht durchführen.' });
+  }
+
+  // 4. Beim Entschuldigen: Begründung prüfen
+  let neueEntschuldigung = absenz.entschuldigung;
+  if (neuerStatus === STATUS.EINGEREICHT) {
+    if (typeof begruendung !== 'string' || begruendung.trim().length < MIN_BEGRUENDUNG) {
+      return res.status(400).json({
+        fehler: `Die Begründung muss mindestens ${MIN_BEGRUENDUNG} Zeichen lang sein.`,
+        feld: 'begruendung',
+      });
+    }
+    neueEntschuldigung = begruendung.trim();
+  }
+
+  // 5. Status und Verlaufseintrag gemeinsam speichern
+  const speichern = db.transaction(() => {
+    db.prepare('UPDATE absenzen SET status = ?, entschuldigung = ? WHERE id = ?')
+      .run(neuerStatus, neueEntschuldigung, id);
+    db.prepare('INSERT INTO verlauf (absenz_id, status, rolle) VALUES (?, ?, ?)')
+      .run(id, neuerStatus, person.rolle);
+  });
+
+  try {
+    speichern();
+    res.json(db.prepare('SELECT * FROM absenzen WHERE id = ?').get(id));
+  } catch (dbFehler) {
+    res.status(500).json({ fehler: 'Der Status konnte nicht gespeichert werden.' });
+  }
+});
 export default router;
