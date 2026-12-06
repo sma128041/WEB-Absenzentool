@@ -1,6 +1,8 @@
 // pages/erfassen.js – Seite "Absenz erfassen"
 import { ladeDaten, sendeDaten } from '../api.js';
 import { fuelleDropdown } from '../darstellung.js';
+import { initialisiereKopfzeile } from '../kopfzeile.js';
+await initialisiereKopfzeile();
 
 const formular = document.querySelector('#absence-form');
 const knopf = formular.querySelector('button[type="submit"]');

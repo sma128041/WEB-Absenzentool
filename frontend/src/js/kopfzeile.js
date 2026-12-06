@@ -1,0 +1,35 @@
+import { ladeDaten } from './api.js';
+import { holeBenutzerId, setzeBenutzerId } from './sitzung.js';
+import { ROLLE_TEXT } from './konstanten.js';
+
+/**
+ * Füllt das Dropdown «Angemeldet als» mit allen Personen und merkt sich die Auswahl.
+ * Beim Wechseln wird die Seite neu geladen, damit alles mit der neuen Person startet.
+ * @returns {Promise<void>}
+ */
+export async function initialisiereKopfzeile() {
+  const auswahl = document.querySelector('#benutzer-select');
+  if (auswahl === null) {
+    return;
+  }
+
+  try {
+    const personen = await ladeDaten('/api/benutzer');
+
+    for (const person of personen) {
+      const option = document.createElement('option');
+      option.value = String(person.id);
+      option.textContent = `${person.fullname} (${ROLLE_TEXT[person.rolle]})`;
+      auswahl.append(option);
+    }
+
+    auswahl.value = String(holeBenutzerId());
+  } catch (fehler) {
+    console.error('Personen konnten nicht geladen werden:', fehler);
+  }
+
+  auswahl.addEventListener('change', () => {
+    setzeBenutzerId(Number(auswahl.value));
+    window.location.reload();
+  });
+}

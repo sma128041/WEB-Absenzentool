@@ -1,6 +1,8 @@
 // pages/uebersicht.js – Seite "Übersicht"
 import { ladeDaten } from '../api.js';
 import { fuelleDropdown, zeigeAbsenzenListe } from '../darstellung.js';
+import { initialisiereKopfzeile } from '../kopfzeile.js';
+await initialisiereKopfzeile();
 
 const ladeMeldung = document.querySelector('#status-message');
 const fehlerMeldung = document.querySelector('#error-message');
