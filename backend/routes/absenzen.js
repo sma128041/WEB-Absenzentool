@@ -7,7 +7,7 @@ const router = Router();
 // GET /api/absenzen – alle Absenzen mit Name und Fach, neueste zuerst
 router.get('/', (req, res) => {
   const absenzen = db.prepare(`
-    SELECT absenzen.*, benutzer.vorname, benutzer.nachname, faecher.fach
+    SELECT absenzen.*, benutzer.vorname, benutzer.nachname, faecher.fach, unterricht.fach_id
     FROM absenzen
     JOIN benutzer   ON absenzen.student_id    = benutzer.id
     JOIN unterricht ON absenzen.unterricht_id = unterricht.id
