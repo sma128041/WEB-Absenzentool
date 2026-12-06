@@ -1,3 +1,18 @@
+import { holeBenutzerId } from './sitzung.js';
+
+/**
+ * Baut die Header, die bei jeder Anfrage mitgehen.
+ * @param {boolean} mitBody - true, wenn JSON mitgeschickt wird
+ * @returns {Object} die Header
+ */
+function baueHeader(mitBody) {
+  const header = { 'X-Benutzer-Id': String(holeBenutzerId()) };
+  if (mitBody) {
+    header['Content-Type'] = 'application/json';
+  }
+  return header;
+}
+
 /**
  * Lädt Daten mit GET vom Backend.
  * @param {string} url - z. B. '/api/faecher'
@@ -5,7 +20,7 @@
  * @throws {Error} wenn das Backend nicht erreichbar ist oder einen Fehler meldet
  */
 export async function ladeDaten(url) {
-  const antwort = await fetch(url);
+  const antwort = await fetch(url, { headers: baueHeader(false) });
   if (!antwort.ok) {
     throw new Error(`Laden von ${url} fehlgeschlagen (Status ${antwort.status})`);
   }
@@ -13,15 +28,16 @@ export async function ladeDaten(url) {
 }
 
 /**
- * Schickt Daten mit POST an das Backend.
+ * Schickt Daten an das Backend (Standard: POST).
  * @param {string} url - z. B. '/api/absenzen'
  * @param {Object} daten - wird als JSON mitgeschickt
+ * @param {string} [methode='POST'] - 'POST', 'PUT' oder 'PATCH'
  * @returns {Promise<{ok: boolean, daten: any}>} ok ist true bei Erfolg (Status 200–299)
  */
-export async function sendeDaten(url, daten) {
+export async function sendeDaten(url, daten, methode = 'POST') {
   const antwort = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: methode,
+    headers: baueHeader(true),
     body: JSON.stringify(daten),
   });
   return { ok: antwort.ok, daten: await antwort.json() };
