@@ -2,15 +2,14 @@
 import { ladeDaten, sendeDaten } from '../api.js';
 import { initialisiereKopfzeile } from '../kopfzeile.js';
 import { formatiereDatum } from '../darstellung.js';
-import {
-  STATUS, STATUS_TEXT, ROLLE_TEXT, UEBERGAENGE, MIN_BEGRUENDUNG,
-} from '../konstanten.js';
+import { STATUS, STATUS_TEXT, ROLLE_TEXT, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG,} from '../konstanten.js';
 
 const fehlerMeldung = document.querySelector('#error-message');
 const aktionsMeldung = document.querySelector('#action-message');
 const knopfAnnehmen = document.querySelector('#btn-accept');
 const knopfAblehnen = document.querySelector('#btn-reject');
 const knopfLoeschen = document.querySelector('#btn-delete');
+const knopfBearbeiten = document.querySelector('#btn-edit');
 const aktionenBereich = document.querySelector('.actions');
 const entschuldigungsFormular = document.querySelector('#excuse-form');
 const entschuldigungsText = document.querySelector('#excuse-text');
@@ -115,7 +114,16 @@ function zeigeAktionen(absenz, person) {
     : 'Entschuldigung akzeptieren';
   knopfAblehnen.hidden = !darfWechseln(absenz, person, STATUS.ABGELEHNT);
   knopfLoeschen.hidden = true; // folgt mit der DELETE-Route
-  aktionenBereich.hidden = knopfAnnehmen.hidden && knopfAblehnen.hidden && knopfLoeschen.hidden;
+
+  const darfBearbeiten =
+    person?.rolle === ROLLE.DOZIERENDE &&
+    absenz.dozierende_id === person.id &&
+    absenz.status === STATUS.UNENTSCHULDIGT;
+
+  knopfBearbeiten.hidden = !darfBearbeiten;
+  knopfBearbeiten.href = `/erfassen.html?id=${absenz.id}`;
+
+  aktionenBereich.hidden = knopfAnnehmen.hidden && knopfAblehnen.hidden && knopfLoeschen.hidden && knopfBearbeiten.hidden;
 
   entschuldigungsFormular.closest('section').hidden = !darfWechseln(absenz, person, STATUS.EINGEREICHT);
 }
@@ -212,6 +220,11 @@ if (!Number.isInteger(id) || id < 1) {
 } else {
   try {
     await zeigeAbsenz(id, person);
+
+if (new URLSearchParams(window.location.search).get('bearbeitet') === '1') {
+  zeigeAktionsmeldung('Änderungen gespeichert.', false);
+}
+
     verbindeAktionen(id, person);
   } catch (fehler) {
     if (fehler.status === 404) {

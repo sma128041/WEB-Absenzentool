@@ -40,17 +40,18 @@ router.get('/:id', (req, res) => {
   const filter = sichtbarkeit(req.benutzer);
 
   const absenz = Number.isInteger(id)
-    ? db.prepare(`
-        SELECT absenzen.*, benutzer.vorname, benutzer.nachname,
-               faecher.fach, unterricht.fach_id, klassen.klasse
-        FROM absenzen
-        JOIN benutzer   ON absenzen.student_id    = benutzer.id
-        JOIN unterricht ON absenzen.unterricht_id = unterricht.id
-        JOIN faecher    ON unterricht.fach_id     = faecher.id
-        JOIN klassen    ON unterricht.klasse_id   = klassen.id
-        WHERE absenzen.id = ? AND ${filter.sql}
-      `).get(id, ...filter.parameter)
-    : undefined;
+  ? db.prepare(`
+      SELECT absenzen.*, benutzer.vorname, benutzer.nachname,
+             faecher.fach, unterricht.fach_id, klassen.klasse,
+             unterricht.dozierende_id
+      FROM absenzen
+      JOIN benutzer   ON absenzen.student_id    = benutzer.id
+      JOIN unterricht ON absenzen.unterricht_id = unterricht.id
+      JOIN faecher    ON unterricht.fach_id     = faecher.id
+      JOIN klassen    ON unterricht.klasse_id   = klassen.id
+      WHERE absenzen.id = ? AND ${filter.sql}
+    `).get(id, ...filter.parameter)
+  : undefined;
 
   if (absenz === undefined) {
     return res.status(404).json({ fehler: 'Diese Absenz gibt es nicht.' });
