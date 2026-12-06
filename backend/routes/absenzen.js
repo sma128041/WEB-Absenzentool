@@ -4,21 +4,40 @@ import db from "../db.js";
 
 const router = Router();
 
-// GET /api/absenzen – alle Absenzen mit Name und Fach, neueste zuerst
+/**
+ * Liefert die SQL-Bedingung, welche Absenzen eine Person sehen darf.
+ * @param {{id: number, rolle: string}} benutzer - die angemeldete Person
+ * @returns {{sql: string, parameter: number[]}} Bedingung und Werte für die Platzhalter
+ */
+function sichtbarkeit(benutzer) {
+  if (benutzer.rolle === ROLLE.STUDIERENDE) {
+    return { sql: 'absenzen.student_id = ?', parameter: [benutzer.id] };
+  }
+  if (benutzer.rolle === ROLLE.DOZIERENDE) {
+    return { sql: 'unterricht.dozierende_id = ?', parameter: [benutzer.id] };
+  }
+  return { sql: '1 = 1', parameter: [] };
+}
+
+// GET /api/absenzen – Absenzen, die die angemeldete Person sehen darf, neueste zuerst
 router.get('/', (req, res) => {
+  const filter = sichtbarkeit(req.benutzer);
   const absenzen = db.prepare(`
     SELECT absenzen.*, benutzer.vorname, benutzer.nachname, faecher.fach, unterricht.fach_id
     FROM absenzen
     JOIN benutzer   ON absenzen.student_id    = benutzer.id
     JOIN unterricht ON absenzen.unterricht_id = unterricht.id
     JOIN faecher    ON unterricht.fach_id     = faecher.id
+    WHERE ${filter.sql}
     ORDER BY absenzen.datum DESC
-  `).all();
+  `).all(...filter.parameter);
   res.json(absenzen);
 });
+
 // GET /api/absenzen/:id – eine Absenz mit Name, Fach, Klasse und Verlauf
 router.get('/:id', (req, res) => {
   const id = Number(req.params.id);
+  const filter = sichtbarkeit(req.benutzer);
 
   const absenz = Number.isInteger(id)
     ? db.prepare(`
@@ -29,8 +48,8 @@ router.get('/:id', (req, res) => {
         JOIN unterricht ON absenzen.unterricht_id = unterricht.id
         JOIN faecher    ON unterricht.fach_id     = faecher.id
         JOIN klassen    ON unterricht.klasse_id   = klassen.id
-        WHERE absenzen.id = ?
-      `).get(id)
+        WHERE absenzen.id = ? AND ${filter.sql}
+      `).get(id, ...filter.parameter)
     : undefined;
 
   if (absenz === undefined) {
@@ -69,9 +88,16 @@ function pruefeAbsenz(daten) {
   return null;
 }
 
-// POST /api/absenzen – neue Absenz erfassen
+// POST /api/absenzen – neue Absenz erfassen oder melden
 router.post('/', (req, res) => {
-  // 1. Eingaben prüfen
+  const person = req.benutzer;
+
+  // 1. Die Schulleitung darf keine Absenzen anlegen
+  if (person.rolle === ROLLE.SCHULLEITUNG) {
+    return res.status(403).json({ fehler: 'Die Schulleitung kann keine Absenzen erfassen.' });
+  }
+
+  // 2. Eingaben prüfen
   const fehler = pruefeAbsenz(req.body);
   if (fehler !== null) {
     return res.status(400).json({ fehler });
@@ -79,7 +105,25 @@ router.post('/', (req, res) => {
 
   const { studentId, unterrichtId, datum, lektionen, status, grund } = req.body;
 
-  // 2. Prüfen, ob die Person in der Klasse dieses Unterrichts ist
+  // 3. Darf diese Rolle diesen Startstatus setzen? (Studierende melden, Dozierende erfassen)
+  if (STARTSTATUS[status] !== person.rolle) {
+    return res.status(403).json({ fehler: 'Mit deiner Rolle kannst du diesen Status nicht setzen.' });
+  }
+
+  // 4. Studierende nur für sich selbst, Dozierende nur im eigenen Unterricht
+  if (person.rolle === ROLLE.STUDIERENDE && studentId !== person.id) {
+    return res.status(403).json({ fehler: 'Du kannst nur für dich selbst eine Absenz melden.' });
+  }
+  if (person.rolle === ROLLE.DOZIERENDE) {
+    const eigener = db.prepare(
+      'SELECT id FROM unterricht WHERE id = ? AND dozierende_id = ?'
+    ).get(unterrichtId, person.id);
+    if (eigener === undefined) {
+      return res.status(403).json({ fehler: 'Du kannst nur in deinem eigenen Unterricht Absenzen erfassen.' });
+    }
+  }
+
+  // 5. Prüfen, ob die Person in der Klasse dieses Unterrichts ist
   const passt = db.prepare(`
     SELECT benutzer.id FROM benutzer
     JOIN unterricht ON unterricht.klasse_id = benutzer.klasse_id
@@ -90,7 +134,7 @@ router.post('/', (req, res) => {
     return res.status(400).json({ fehler: 'Diese Person besucht diesen Unterricht nicht.' });
   }
 
-  // 3. Absenz und ersten Verlaufseintrag gemeinsam speichern
+  // 6. Absenz und ersten Verlaufseintrag gemeinsam speichern
   const speichern = db.transaction(() => {
     const result = db.prepare(`
       INSERT INTO absenzen (student_id, unterricht_id, datum, lektionen, status, grund)
@@ -98,12 +142,12 @@ router.post('/', (req, res) => {
     `).run(studentId, unterrichtId, datum, lektionen, status, grund ?? null);
 
     db.prepare('INSERT INTO verlauf (absenz_id, status, rolle) VALUES (?, ?, ?)')
-      .run(result.lastInsertRowid, status, STARTSTATUS[status]);
+      .run(result.lastInsertRowid, status, person.rolle);
 
     return result.lastInsertRowid;
   });
 
-  // 4. Ausführen, Fehler abfangen, neue Absenz zurückgeben
+  // 7. Ausführen, Fehler abfangen, neue Absenz zurückgeben
   try {
     const neueId = speichern();
     const neueAbsenz = db.prepare('SELECT * FROM absenzen WHERE id = ?').get(neueId);
