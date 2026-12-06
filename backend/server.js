@@ -4,13 +4,14 @@ import absenzenRouter from './routes/absenzen.js';
 import benutzerRouter from './routes/benutzer.js';
 import unterrichtRouter from './routes/unterricht.js';
 import klassenRouter from './routes/klassen.js';
+import { ladeBenutzer } from './middleware/benutzer.js';
 
 const app = express();
 const PORT = 3000;
 
 app.use(express.json());
 app.use('/api/faecher', faecherRouter);
-app.use('/api/absenzen', absenzenRouter);
+app.use('/api/absenzen', ladeBenutzer, absenzenRouter);
 app.use('/api/benutzer', benutzerRouter);
 app.use('/api/unterricht', unterrichtRouter);
 app.use('/api/klassen', klassenRouter);
