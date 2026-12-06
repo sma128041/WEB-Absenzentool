@@ -16,7 +16,36 @@ router.get('/', (req, res) => {
   `).all();
   res.json(absenzen);
 });
+// GET /api/absenzen/:id – eine Absenz mit Name, Fach, Klasse und Verlauf
+router.get('/:id', (req, res) => {
+  const id = Number(req.params.id);
 
+  const absenz = Number.isInteger(id)
+    ? db.prepare(`
+        SELECT absenzen.*, benutzer.vorname, benutzer.nachname,
+               faecher.fach, unterricht.fach_id, klassen.klasse
+        FROM absenzen
+        JOIN benutzer   ON absenzen.student_id    = benutzer.id
+        JOIN unterricht ON absenzen.unterricht_id = unterricht.id
+        JOIN faecher    ON unterricht.fach_id     = faecher.id
+        JOIN klassen    ON unterricht.klasse_id   = klassen.id
+        WHERE absenzen.id = ?
+      `).get(id)
+    : undefined;
+
+  if (absenz === undefined) {
+    return res.status(404).json({ fehler: 'Diese Absenz gibt es nicht.' });
+  }
+
+  absenz.verlauf = db.prepare(`
+    SELECT status, rolle, zeitpunkt
+    FROM verlauf
+    WHERE absenz_id = ?
+    ORDER BY zeitpunkt, id
+  `).all(id);
+
+  res.json(absenz);
+});
 /**
  * Prüft die Eingaben für eine neue Absenz.
  * @param {Object} daten - der Body der Anfrage
