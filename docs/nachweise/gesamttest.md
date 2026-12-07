@@ -49,6 +49,7 @@ Der normale Ablauf lief ohne Fehler. Bei einer zweiten Kontrolle mit Grenzfälle
 - 52 neue automatische Prüfungen zu den fünf Fehlern, alle bestanden (zum Beispiel: Grund mit 500 Zeichen wird gespeichert, mit 501 abgelehnt; Uhrzeit weicht höchstens eine Minute von der Uhr ab; Leerzustand in allen drei Rollen; Grund und Entschuldigung stehen getrennt).
 - Alle bisherigen Tests wiederholt: zusammen 178 Prüfungen bestanden, siehe [codequalitaet.md](codequalitaet.md).
 - Auf dem Laptop mit dem echten Backend (Windows, Express, better-sqlite3) nachgeprüft: 26 Anfragen ans Backend und 16 Prüfungen über die Oberfläche, alle bestanden. Die Detailseite wurde mit allen 12 Testabsenzen und mit einer Absenz geprüft, die Grund und Entschuldigung hat. Die Testabsenzen wurden danach wieder gelöscht.
+- Schlusskontrolle am Stand `da9469f` (07.12.2026, 20 Uhr): Der ganze Ablauf wurde auf dem Laptop im Browser nochmals in allen Rollen durchgespielt, von M1 bis M9 und S1 bis S5, dazu die Rechte jeder Rolle direkt am Backend. 44 Prüfungen, keine neuen Fehler. Danach waren wieder genau die 12 Testabsenzen vorhanden.
 
 ## Bekannte Punkte (nicht geändert)
 
