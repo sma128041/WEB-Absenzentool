@@ -33,10 +33,11 @@
   </header>
 
   <main id="inhalt" class="container">
-    <p><a class="back-link" href="/">← Zurück zur Übersicht</a></p>
+    <p><a class="back-link" href="/"><span aria-hidden="true">←</span> Zurück zur Übersicht</a></p>
     <h1>Absenz-Details</h1>
 
-    <p id="action-message" class="alert alert--success" role="status" hidden>Der Status wurde geändert.</p>
+    <!-- Rückmeldung nach einer Aktion. tabindex="-1": JavaScript setzt den Fokus darauf, damit sie sicher im Bild ist. -->
+    <p id="action-message" class="alert alert--success" role="status" tabindex="-1" hidden>Der Status wurde geändert.</p>
     <p id="error-message" class="alert alert--error" role="alert" hidden></p>
 
     <div class="detail-layout">

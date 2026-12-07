@@ -1,7 +1,7 @@
 // pages/uebersicht.js – Einstiegspunkt der Seite «Übersicht»: verbindet Laden (api.js),
 // Filtern und Rechnen (filter.js) und Anzeigen (darstellung.js).
 import { ladeDaten } from '../api.js';
-import { fuelleDropdown, zeigeAbsenzenListe, zeigeKennzahlen } from '../darstellung.js';
+import { fuelleDropdown, zeigeAbsenzenListe, zeigeKennzahlen, zeigeTrefferzahl } from '../darstellung.js';
 import { filtereAbsenzen, sortiereAbsenzen, berechneKennzahlen, STANDARD_SORTIERUNG } from '../filter.js';
 import { initialisiereKopfzeile } from '../kopfzeile.js';
 import { STATUS_TEXT } from '../konstanten.js';
@@ -45,13 +45,14 @@ function leseFilter() {
   };
 }
 
-/** Filtert und sortiert die geladenen Absenzen und zeigt Liste und Kennzahlen neu an. */
+/** Filtert und sortiert die geladenen Absenzen und zeigt Liste, Kennzahlen und Trefferzahl neu an. */
 function aktualisiereAnzeige() {
   const { sortierung, ...filter } = leseFilter();
   const passende = sortiereAbsenzen(filtereAbsenzen(alleAbsenzen, filter), sortierung);
 
   zeigeAbsenzenListe(passende, alleAbsenzen.length > 0);
   zeigeKennzahlen(berechneKennzahlen(passende));
+  zeigeTrefferzahl(passende.length, alleAbsenzen.length);
 }
 
 // Bei jeder Eingabe oder Auswahl sofort neu filtern

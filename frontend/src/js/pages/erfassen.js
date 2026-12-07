@@ -36,6 +36,16 @@ function zeigeMeldung(text) {
 }
 
 /**
+ * Zeigt die Fehlermeldung nach dem Absenden und setzt den Fokus darauf.
+ * So rückt die Meldung sicher ins Bild, auch auf dem Handy, wo sie sonst oberhalb des Bildschirms läge.
+ * @param {string} text - die Meldung für die Person
+ */
+function meldeNachAktion(text) {
+  zeigeMeldung(text);
+  fehlerMeldung.focus();
+}
+
+/**
  * Zeigt eine Fehlermeldung oben und blendet das Formular aus.
  * @param {string} text - die Meldung für die Person
  */
@@ -136,9 +146,11 @@ async function sendeAbsenz(daten) {
     return;
   }
 
-  zeigeMeldung(antwort.daten.fehler);
-  if (FELD_ID[antwort.daten.feld] !== undefined) {
-    zeigeFeldFehler(FELD_ID[antwort.daten.feld], antwort.daten.fehler);
+  meldeNachAktion(antwort.daten.fehler);
+  const feldId = FELD_ID[antwort.daten.feld];
+  if (feldId !== undefined) {
+    zeigeFeldFehler(feldId, antwort.daten.fehler);
+    document.getElementById(feldId).focus();
   }
 }
 
@@ -160,7 +172,7 @@ async function speichereAbsenz(event) {
   try {
     await sendeAbsenz(daten);
   } catch {
-    zeigeMeldung(MELDUNG.KEINE_VERBINDUNG);
+    meldeNachAktion(MELDUNG.KEINE_VERBINDUNG);
   } finally {
     knopf.disabled = false;
   }

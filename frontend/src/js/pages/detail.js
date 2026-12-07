@@ -42,6 +42,18 @@ function zeigeAktionsmeldung(text, istFehler) {
 }
 
 /**
+ * Zeigt die Rückmeldung nach einem Klick auf dieser Seite und setzt den Fokus darauf.
+ * So rückt die Meldung sicher ins Bild (auch auf dem Handy), und wer mit der Tastatur arbeitet,
+ * verliert seinen Platz nicht, wenn der gedrückte Knopf verschwindet.
+ * @param {string} text - die Meldung
+ * @param {boolean} istFehler - true für eine Fehlermeldung
+ */
+function meldeNachAktion(text, istFehler) {
+  zeigeAktionsmeldung(text, istFehler);
+  aktionsMeldung.focus();
+}
+
+/**
  * Wandelt "2026-11-03 08:20:00" in "03.11.2026, 08:20" um.
  * @param {string} zeitpunkt - Zeitpunkt aus der Datenbank
  * @returns {string} Zeitpunkt zum Anzeigen
@@ -155,14 +167,14 @@ async function aendereStatus(id, person, neuerStatus, begruendung) {
       'PATCH',
     );
     if (!ok) {
-      zeigeAktionsmeldung(daten.fehler, true);
+      meldeNachAktion(daten.fehler, true);
       return false;
     }
     await zeigeAbsenz(id, person);
-    zeigeAktionsmeldung('Der Status wurde geändert.', false);
+    meldeNachAktion('Der Status wurde geändert.', false);
     return true;
   } catch {
-    zeigeAktionsmeldung(MELDUNG.KEINE_VERBINDUNG, true);
+    meldeNachAktion(MELDUNG.KEINE_VERBINDUNG, true);
     return false;
   } finally {
     sperreAktionen(false);
@@ -187,9 +199,9 @@ async function loescheAbsenz(id) {
       window.location.href = '/?geloescht=1';
       return;
     }
-    zeigeAktionsmeldung(daten.fehler, true);
+    meldeNachAktion(daten.fehler, true);
   } catch {
-    zeigeAktionsmeldung(MELDUNG.KEINE_VERBINDUNG, true);
+    meldeNachAktion(MELDUNG.KEINE_VERBINDUNG, true);
   } finally {
     sperreAktionen(false);
   }

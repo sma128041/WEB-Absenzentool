@@ -97,6 +97,8 @@
         <div class="filter-form__actions">
           <button type="reset" class="btn btn--secondary">Filter zurücksetzen</button>
         </div>
+        <!-- Rückmeldung zum Filter: wie viele Absenzen gerade angezeigt werden (per JS, auch für Screenreader) -->
+        <p id="filter-count" class="filter-form__count" role="status">0 von 0 Absenzen angezeigt</p>
       </form>
     </section>
 
@@ -104,7 +106,7 @@
     <section class="card" aria-labelledby="list-title">
       <div class="section-head">
         <h2 id="list-title">Alle Absenzen</h2>
-        <a class="btn btn--primary" href="/erfassen.html">+ Absenz erfassen</a>
+        <a class="btn btn--primary" href="/erfassen.html"><span aria-hidden="true">+</span> Absenz erfassen</a>
       </div>
 
       <div class="table-wrap">

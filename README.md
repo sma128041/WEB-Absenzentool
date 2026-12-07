@@ -198,9 +198,23 @@ Zusätzlich zur Spezifikation:
 - Grund und Begründung prüft auch das Backend auf Typ und Länge (höchstens 500 Zeichen, wie `maxlength` im Formular).
 - Fehlerantworten des Backends sind immer JSON, auch bei unbekannter Adresse oder ungültigem JSON.
 - Der Leerzustand unterscheidet «Noch keine Absenzen erfasst.» und «Keine Absenzen passen zum Filter.».
+- Unter dem Filter steht, wie viele Absenzen gerade angezeigt werden (zum Beispiel «3 von 12 Absenzen angezeigt»).
+- Alles lässt sich mit der Tastatur bedienen: Skip-Link, gut sichtbarer Fokusrahmen, und nach einer Aktion steht der Fokus auf der Rückmeldung.
 - Testdaten mit allen Status und Verlauf werden beim ersten Start automatisch erzeugt.
 
 Nicht umgesetzt sind die Could-Stories C1 (Anmelden mit E-Mail und Passwort), C2 (Warnung bei Absenzengrenze) und C3 (CSV-Export).
+
+## Nachweis Basisanforderungen
+
+Für jeden Prüfpunkt steht hier, ob er erfüllt ist und wo der Nachweis liegt. Alle Nachweise liegen im Ordner [docs/nachweise](docs/nachweise/README.md).
+
+| Prüfpunkt | Erfüllt | Nachweis |
+|---|---|---|
+| G5.1 Lighthouse Accessibility ergibt auf der Startseite mind. 80 Punkte | Ja | 100 Punkte, [Lighthouse-Bericht der Startseite](docs/nachweise/lighthouse-uebersicht.png) |
+| G5.2 Der Kernprozess ist vollständig mit der Tastatur bedienbar | Ja | Tastaturtest ohne Maus in allen Rollen (melden, erfassen, bearbeiten, entschuldigen, beurteilen, löschen, filtern), [Protokoll](docs/nachweise/usability-barrierefreiheit.md#g52-tastaturtest-ohne-maus) |
+| G5.3 Der Fokus ist jederzeit sichtbar (kein outline none ohne Ersatz) | Ja | Suche nach `outline: none` ergibt 0 Treffer. Fokusrahmen 3 px mit Kontrast über 12 : 1 an allen 268 geprüften Tab-Halten, [Screenshot](docs/nachweise/tastatur-fokus-filter.png) |
+| G5.4 Alle informativen Bilder und Icons haben einen alt-Text oder ein aria-label | Ja | Die Seiten haben keine informativen Bilder. Zierzeichen (Logo, Pfeil, Plus, Stern) sind mit `aria-hidden` versteckt, alle Felder haben ein Label, die Links «Details» ein `aria-label`, siehe [Prüfung](docs/nachweise/usability-barrierefreiheit.md#g54-bilder-icons-und-namen) |
+| G5.5 Nach jeder Aktion erscheint eine sichtbare Rückmeldung (Bestätigung, Fehler, Status) | Ja | [Tabelle aller Aktionen mit ihrer Rückmeldung](docs/nachweise/usability-barrierefreiheit.md#g55-rückmeldung-nach-jeder-aktion), [Screenshot bei 375 px](docs/nachweise/tastatur-rueckmeldung-375px.png) |
 
 ## Struktur
 

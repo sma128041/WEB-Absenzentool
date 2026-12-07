@@ -8,11 +8,12 @@ Stand: 07.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [
 | CSS gültig (W3C CSS-Validator, CSS Level 3 + SVG) | ✅ 0 Fehler, 4 Warnungen (siehe unten) | [style.css](w3c-css.png) |
 | Jede Seite bei 375 px (G3.2, G3.4, G3.5) | ✅ 3 Seiten ohne horizontales Scrollen | [Übersicht](375px-uebersicht.png), [Erfassen](375px-erfassen-mit-feldfehlern.png), [Details](375px-detail.png) |
 | Konsole nach vollständigem Prozessdurchlauf (G4.1) | ✅ keine Fehler, keine Warnungen | [nach dem Prozessdurchlauf](konsole-nach-prozessdurchlauf.png), dazu pro Seite: [Übersicht](konsole-uebersicht.png), [Erfassen](konsole-erfassen.png), [Details](konsole-detail.png) |
+| Usability und Barrierefreiheit (G5.1 bis G5.5) | ✅ Tastaturtest ohne Maus bestanden, Fokus überall sichtbar, Rückmeldung nach jeder Aktion | [usability-barrierefreiheit.md](usability-barrierefreiheit.md), Screenshots: [Fokus im Filter](tastatur-fokus-filter.png), [Kopfzeile](tastatur-fokus-kopfzeile.png), [Liste](tastatur-fokus-liste.png), [Formular](tastatur-fokus-formular.png), [Rückmeldung bei 375 px](tastatur-rueckmeldung-375px.png) |
 | Barrierefreiheit (eigene Prüfung) | ✅ Kontrast überall mindestens 4.84 : 1, alle Felder mit Label | Prüfung unten |
-| Lighthouse-Bericht der Startseite (G5.1) | ✅ Performance 85, Accessibility, Best Practices und SEO je 100 | [Startseite](lighthouse-uebersicht.png), dazu [Erfassen](lighthouse-erfassen.png) und [Details](lighthouse-detail.png) |
-| Codequalität | ✅ keine verbotenen Muster, Funktionen höchstens 33 Zeilen, JSDoc überall | [codequalitaet.md](codequalitaet.md) |
+| Lighthouse-Bericht der Startseite (G5.1) | ✅ Accessibility 100, Performance 86, Best Practices und SEO je 100 | [Startseite](lighthouse-uebersicht.png), dazu [Erfassen](lighthouse-erfassen.png) und [Details](lighthouse-detail.png) |
+| Codequalität | ✅ keine verbotenen Muster, Funktionen höchstens 38 Zeilen, JSDoc überall | [codequalitaet.md](codequalitaet.md) |
 | Codearchitektur (U5.1 bis U5.5) | ✅ 22 ES-Module mit klarer Aufgabe, Statuswerte nur in den Konstanten, gemeinsame Funktionen statt kopierter Stellen | [codearchitektur.md](codearchitektur.md) |
-| Gesamttest in allen Rollen | ✅ 5 Fehler gefunden und behoben; nach dem Umbau für U5 alle 240 automatischen Prüfungen bestanden | [gesamttest.md](gesamttest.md) |
+| Gesamttest in allen Rollen | ✅ 5 Fehler gefunden und behoben; nach den Änderungen für U5 und G5 alle 290 automatischen Prüfungen bestanden | [gesamttest.md](gesamttest.md) |
 
 ## W3C
 
@@ -34,21 +35,19 @@ Die 4 Warnungen im CSS sind keine Fehler:
 
 ## Ansicht 375 px
 
-Alle drei Seiten wurden mit 375 px Breite geöffnet. Die Seite ist nie breiter als der Bildschirm, die Tabelle der Übersicht scrollt in ihrem eigenen Rahmen. Die Screenshots stammen aus einem automatischen Test mit Chrome.
+Alle drei Seiten wurden mit 375 px Breite geöffnet. Die Seite ist nie breiter als der Bildschirm, die Tabelle der Übersicht scrollt in ihrem eigenen Rahmen. Die Screenshots stammen aus einem automatischen Test mit Chrome und zeigen den Stand nach den Änderungen für G5.
 
 ## Lighthouse
 
 | Seite | Angemeldet als | Performance | Accessibility | Best Practices | SEO |
 |---|---|---|---|---|---|
-| Übersicht `/` (Startseite) | Sandra Huber (Schulleitung) | 85 | 100 | 100 | 100 |
+| Übersicht `/` (Startseite) | Sandra Huber (Schulleitung) | 86 | 100 | 100 | 100 |
 | Erfassen `/erfassen.html` | Anna Weber (Dozierende) | 89 | 100 | 100 | 100 |
 | Details `/detail.html?id=2` | Marco Frei (Dozierende) | 88 | 100 | 100 | 100 |
 
 Gemessen mit Lighthouse 13.5.0 in den DevTools von Chrome 158. Einstellungen: Modus «Navigation», Gerät «Mobile» (Moto G Power, langsames 4G, CPU 4-fach gebremst). «Clear storage» war abgewählt, damit die gewählte Person angemeldet bleibt.
 
-Die Messung lief in der Testumgebung von Claude mit demselben Code wie Commit `9515bd4`: Die Seiten kamen von einem einfachen Dateiserver, das Backend lief mit den Testdaten. Accessibility, Best Practices und SEO hängen nur vom Code ab. Die Performance hängt auch vom Computer und vom Server ab und kann auf einem anderen Gerät etwas anders ausfallen.
-
-Nach dem Umbau der Module für U5 wurde noch einmal gemessen: Performance 86, 89 und 88, die anderen drei Werte weiter je 100. Die Screenshots zeigen die erste Messung.
+Die Messung lief in der Testumgebung von Claude, zuletzt am 07.12.2026 nach den Änderungen für G5 (Usability und Barrierefreiheit): Die Seiten kamen von einem einfachen Dateiserver, das Backend lief mit den Testdaten. Accessibility, Best Practices und SEO hängen nur vom Code ab. Die Performance hängt auch vom Computer und vom Server ab und kann auf einem anderen Gerät etwas anders ausfallen.
 
 Der Abzug bei der Performance kommt von einem Messwert: Beim Laden verschiebt sich der Inhalt, sobald die Daten vom Backend ankommen (Cumulative Layout Shift 0.21 bis 0.28). Alle anderen Messwerte sind grün.
 
@@ -77,6 +76,7 @@ Eine gewollte Ausnahme: Wird eine Absenz geöffnet, die es nicht gibt (`detail.h
 Dieselben 16 Zustände wurden bei 375 px und bei 1350 px Breite geprüft:
 
 - Kontrast jedes sichtbaren Textes gegen seinen Hintergrund berechnet: kleinster Wert 4.84 : 1 (WCAG AA verlangt 4.5 : 1).
+- Jeder Knopf und jedes Formularfeld ist mindestens 24 px hoch und breit. Kleiner sind nur Links, die als Text in einer Zeile stehen.
 - Jedes Formularfeld hat ein Label, jeder Knopf und jeder Link einen Namen.
 - Überschriften ohne Sprünge, ein `<main>` pro Seite, keine doppelten `id`.
 - `lang="de"`, Titel, Meta-Beschreibung und ein Viewport ohne Zoom-Sperre sind auf jeder Seite vorhanden.

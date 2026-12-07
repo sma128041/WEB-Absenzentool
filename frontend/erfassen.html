@@ -38,12 +38,13 @@
 
     <!-- Rückmeldung nach dem Speichern (per JS einblenden) -->
     <p id="form-success" class="alert alert--success" role="status" hidden>Die Absenz wurde gespeichert.</p>
-    <p id="form-error" class="alert alert--error" role="alert" hidden>Bitte korrigiere die markierten Felder.</p>
+    <p id="form-error" class="alert alert--error" role="alert" tabindex="-1" hidden>Bitte korrigiere die markierten Felder.</p>
 
     <section class="card" aria-labelledby="form-title">
       <h2 id="form-title">Angaben zur Absenz</h2>
 
       <form id="absence-form" class="form" novalidate>
+        <p class="field-hint">Felder mit einem Stern (<span class="required">*</span>) sind Pflichtfelder.</p>
         <!-- Den Statuswert der beiden Arten setzt JavaScript aus den Konstanten (ART_STATUS in erfassen.js) -->
         <fieldset class="form__group">
           <legend>Art der Absenz</legend>

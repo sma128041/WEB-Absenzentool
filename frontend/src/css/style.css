@@ -16,7 +16,8 @@
   --color-text: #1b1f2a;
   --color-text-muted: #5a6275;
   --color-border: #d4d9e4;
-  --color-focus: #f2a900;
+  --color-focus: #1f2d5c;        /* Fokusrahmen: dunkel, für helle Hintergründe */
+  --color-focus-light: #ffffff;  /* heller Rand am Fokusrahmen, für dunkle Hintergründe */
 
   /* Statusfarben (Hintergrund / Text) */
   --color-info-bg: #e3ecfb;
@@ -101,10 +102,17 @@ a:hover {
   color: var(--color-primary-hover);
 }
 
-/* Sichtbarer Fokus für Tastaturbedienung (G5.3) */
-:focus-visible {
+/* Sichtbarer Fokus für Tastaturbedienung (G5.3): dunkler Rahmen aussen, heller Rand innen.
+   So ist immer einer der beiden gut zu sehen, auf hellem und auf dunklem Hintergrund.
+   Zwei Sonderfälle bekommen denselben Rahmen:
+   - das Datumsfeld, auch wenn der Fokus auf dem Kalender-Knopf im Feld steht
+   - die Personenwahl, auch direkt nach dem Neuladen beim Wechsel der Person */
+:focus-visible,
+input[type="date"]:focus-within,
+.role-switch select:focus {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-focus-light);
 }
 
 /* ---------- 3. Layout ---------- */
@@ -449,9 +457,10 @@ textarea[aria-invalid="true"] {
 }
 
 .radio input {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.5rem;
+  height: 1.5rem;
   margin: 0;
+  flex-shrink: 0; /* bleibt 24 px gross, auch wenn der Text daneben umbricht */
 }
 
 /* Filterformular */
@@ -460,6 +469,14 @@ textarea[aria-invalid="true"] {
   grid-template-columns: 1fr;
   gap: var(--space-m);
   align-items: end;
+}
+
+/* Rückmeldung unter dem Filter: «3 von 12 Absenzen angezeigt» */
+.filter-form__count {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--font-size-s);
+  color: var(--color-text-muted);
 }
 
 /* Meldungen (Laden, Erfolg, Fehler, Warnung) */

@@ -64,7 +64,13 @@ function erstelleAbsenzZeile(absenz) {
 
   zeigeStatusBadge(zeile.querySelector('[data-field="status"]'), absenz.status);
 
-  zeile.querySelector('[data-field="link"]').href = `/detail.html?id=${absenz.id}`;
+  // Alle Links heissen sichtbar «Details». Für Screenreader steht dabei, zu welcher Absenz sie führen.
+  const link = zeile.querySelector('[data-field="link"]');
+  link.href = `/detail.html?id=${absenz.id}`;
+  link.setAttribute(
+    'aria-label',
+    `Details zur Absenz von ${absenz.vorname} ${absenz.nachname}, ${absenz.fach}, ${formatiereDatum(absenz.datum)}`,
+  );
 
   return zeile;
 }
@@ -97,6 +103,16 @@ export function zeigeAbsenzenListe(absenzen, gefiltert = false) {
   for (const absenz of absenzen) {
     tabelle.append(erstelleAbsenzZeile(absenz));
   }
+}
+
+/**
+ * Schreibt unter den Filter, wie viele Absenzen gerade angezeigt werden. Das ist die sichtbare
+ * Rückmeldung auf jede Eingabe im Filter, auch wenn die Liste gerade nicht im Bild ist.
+ * @param {number} angezeigt - Anzahl der Absenzen nach dem Filtern
+ * @param {number} gesamt - Anzahl aller geladenen Absenzen
+ */
+export function zeigeTrefferzahl(angezeigt, gesamt) {
+  document.querySelector('#filter-count').textContent = `${angezeigt} von ${gesamt} Absenzen angezeigt`;
 }
 
 /**

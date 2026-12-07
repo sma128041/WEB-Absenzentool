@@ -3,7 +3,7 @@
 
 import { ladeDaten } from './api.js';
 import { fuelleDropdown } from './darstellung.js';
-import { holeBenutzerId, setzeBenutzerId } from './sitzung.js';
+import { holeBenutzerId, setzeBenutzerId, merkeFokusAufPersonenwahl, sollFokusAufPersonenwahl } from './sitzung.js';
 import { darfErfassen } from './prozess.js';
 import { ROLLE_TEXT } from './konstanten.js';
 
@@ -23,6 +23,7 @@ function blendeErfassenAus(person) {
 /**
  * Füllt das Dropdown «Angemeldet als» mit allen Personen und merkt sich die Auswahl.
  * Beim Wechseln wird die Seite neu geladen, damit alles mit der neuen Person startet.
+ * Der Fokus steht danach wieder auf dem Dropdown.
  * @returns {Promise<{id: number, rolle: string, vollerName: string}|null>} die angemeldete Person oder null
  */
 export async function initialisiereKopfzeile() {
@@ -50,8 +51,14 @@ export async function initialisiereKopfzeile() {
 
   blendeErfassenAus(angemeldet);
 
+  // Nach einem Wechsel der Person steht der Fokus wieder auf dem Dropdown (wichtig für die Tastatur)
+  if (sollFokusAufPersonenwahl()) {
+    auswahl.focus();
+  }
+
   auswahl.addEventListener('change', () => {
     setzeBenutzerId(Number(auswahl.value));
+    merkeFokusAufPersonenwahl();
     window.location.reload();
   });
 

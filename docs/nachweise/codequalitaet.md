@@ -1,14 +1,14 @@
 # Codequalität
 
-Datum: 07.12.2026 · Stand: nach dem Aufräumen, dem Gesamttest und dem Umbau der Module für U5 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im README
+Datum: 07.12.2026 · Stand: nach dem Aufräumen, dem Gesamttest und den Änderungen für U5 und G5 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im README
 
 ## Ergebnis
 
 | Prüfung | Wie geprüft | Ergebnis |
 |---|---|---|
 | Verbotene Muster: `var`, `==` und `!=`, `innerHTML`, `onclick=` (alle `on…=`), `style=`, `!important` | Suche in allen `.js`-, `.html`- und `.css`-Dateien | ✅ 0 Treffer |
-| Funktionen höchstens 40 Zeilen (G4.4) | Skript zählt die Zeilen jeder Funktion | ✅ 112 Funktionen, die längste hat 33 Zeilen (PUT-Route in `backend/routes/absenzen.js`) |
-| JSDoc | Skript prüft den Kommentar vor jeder Funktion: Beschreibung, `@param` für jeden Parameter, `@returns` bei einem Rückgabewert | ✅ alle 82 benannten Funktionen (79 mit `function`, 3 als `const`), darunter alle 29 exportierten |
+| Funktionen höchstens 40 Zeilen (G4.4) | Skript zählt die Zeilen jeder Funktion | ✅ 117 Funktionen, die längste hat 38 Zeilen (`initialisiereKopfzeile` in `frontend/src/js/kopfzeile.js`) |
+| JSDoc | Skript prüft den Kommentar vor jeder Funktion: Beschreibung, `@param` für jeden Parameter, `@returns` bei einem Rückgabewert | ✅ alle 87 benannten Funktionen (84 mit `function`, 3 als `const`), darunter alle 32 exportierten |
 | Statische Prüfung mit ESLint 10 | 23 JS-Dateien, Regeln siehe unten | ✅ 0 Probleme |
 | Fehlerbehandlung | Jedes Laden und Senden (11 Aufrufe von `ladeDaten` und `sendeDaten`) steht in `try`/`catch` und zeigt eine Meldung; getestet mit gestopptem Backend und blockierter Route | ✅ kein Absturz, Meldung sichtbar |
 | HTML | Skript: keine doppelten `id`, jedes Formularfeld hat ein `<label>`, alle `aria-describedby` und `aria-labelledby` zeigen auf vorhandene Elemente | ✅ 3 Seiten |
@@ -28,12 +28,13 @@ ESLint-Regeln der Prüfung: `no-var`, `eqeqeq`, `prefer-const`, `no-unused-vars`
 - Favicon ergänzt (vorher meldete die Konsole einen 404-Fehler für `favicon.ico`), Gruppenname im Footer eingetragen.
 - Falsche Kommentare korrigiert (`.gitignore`, `MIN_BEGRUENDUNG`), `package.json` mit Beschreibung und richtigem Einstiegspunkt.
 
-## Kontrolle nach dem Aufräumen, dem Gesamttest und dem Umbau für U5
+## Kontrolle nach dem Aufräumen, dem Gesamttest und den Änderungen für U5 und G5
 
-Nach den Änderungen wurden alle automatischen Tests wiederholt (Playwright in Chrome und direkte Anfragen ans Backend, nicht Teil des Repositories). Alle 240 Prüfungen sind bestanden:
+Nach den Änderungen wurden alle automatischen Tests wiederholt (Playwright in Chrome und direkte Anfragen ans Backend, nicht Teil des Repositories). Alle 290 Prüfungen sind bestanden:
 
 | Bereich | Prüfungen |
 |---|---|
+| Tastaturtest ohne Maus: ganzer Ablauf nur mit Tasten, Fokus an jedem Tab-Halt, Rückmeldungen im Bild, siehe [usability-barrierefreiheit.md](usability-barrierefreiheit.md) | 50 |
 | Codearchitektur: Regeln aus `prozess.js` und `validierung.js`, Status-Filter, Badges, Kopfzeile, Knöpfe je Rolle und Status, siehe [codearchitektur.md](codearchitektur.md) | 62 |
 | Behobene Fehler aus dem Gesamttest (Uhrzeit, Leerzustand, Textlängen, JSON-Fehler, Detailseite), siehe [gesamttest.md](gesamttest.md) | 52 |
 | Gesamttest: ganzer Ablauf in allen Rollen | 33 |
