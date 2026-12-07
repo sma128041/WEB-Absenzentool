@@ -8,9 +8,9 @@ Datum: 07.12.2026 · Stand: nach dem Aufräumen und dem Gesamttest · Geprüft v
 |---|---|---|
 | Verbotene Muster: `var`, `==` und `!=`, `innerHTML`, `onclick=` (alle `on…=`), `style=`, `!important` | Suche in allen `.js`-, `.html`- und `.css`-Dateien | ✅ 0 Treffer |
 | Funktionen höchstens 40 Zeilen (G4.4) | Skript zählt die Zeilen jeder Funktion | ✅ 97 Funktionen, die längste hat 36 Zeilen (PUT-Route in `backend/routes/absenzen.js`) |
-| JSDoc | Skript prüft den Kommentar vor jeder Funktion | ✅ 67 von 67 benannten Funktionen, darunter alle 17 exportierten |
+| JSDoc | Skript prüft den Kommentar vor jeder Funktion: Beschreibung, `@param` für jeden Parameter, `@returns` bei einem Rückgabewert | ✅ alle 70 benannten Funktionen (67 mit `function`, 3 als `const`), darunter alle 17 exportierten |
 | Statische Prüfung mit ESLint 10 | 20 JS-Dateien, Regeln siehe unten | ✅ 0 Probleme |
-| Fehlerbehandlung | Jedes Laden vom Backend steht in `try`/`catch` und zeigt eine Meldung; getestet mit gestopptem Backend und blockierter Route | ✅ kein Absturz, Meldung sichtbar |
+| Fehlerbehandlung | Jedes Laden und Senden (11 Aufrufe von `ladeDaten` und `sendeDaten`) steht in `try`/`catch` und zeigt eine Meldung; getestet mit gestopptem Backend und blockierter Route | ✅ kein Absturz, Meldung sichtbar |
 | HTML | Skript: keine doppelten `id`, jedes Formularfeld hat ein `<label>`, alle `aria-describedby` und `aria-labelledby` zeigen auf vorhandene Elemente | ✅ 3 Seiten |
 | Konstanten | Status und Rollen stehen im JavaScript nur in den beiden `konstanten.js` | ✅ Ausnahmen: Tabellen und Testdaten in `db.js` |
 | Dateien | Zeilenende am Schluss, keine Leerzeichen am Zeilenende | ✅ alle Quelldateien |

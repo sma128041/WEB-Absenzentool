@@ -266,7 +266,7 @@ function fuegeAbsenzenEin() {
   }
 }
 
-// Alles in einer Transaktion: entweder alle Testdaten oder gar keine
+/** Fügt alle Testdaten in einer Transaktion ein: entweder alle oder gar keine. */
 const fuegeTestdatenEin = db.transaction(() => {
   fuegeStammdatenEin();
   fuegeBenutzerEin();
