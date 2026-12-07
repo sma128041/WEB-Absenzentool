@@ -58,17 +58,41 @@ function erstelleAbsenzZeile(absenz) {
 }
 
 /**
- * Zeigt die Absenzen in der Tabelle an, oder den Leerzustand, wenn es keine gibt.
- * @param {Array} absenzen - Liste der Absenzen vom Backend
+ * Zeigt den passenden Leerzustand: gar keine Absenzen oder nichts passt zum Filter.
+ * @param {boolean} sichtbar - true, wenn die Liste leer ist
+ * @param {boolean} wegenFilter - true, wenn es Absenzen gibt, aber keine zum Filter passt
  */
-export function zeigeAbsenzenListe(absenzen) {
+function zeigeLeerzustand(sichtbar, wegenFilter) {
+  document.querySelector('#empty-state').hidden = !sichtbar;
+  document.querySelector('#empty-state-title').textContent = wegenFilter
+    ? 'Keine Absenzen passen zum Filter.'
+    : 'Noch keine Absenzen erfasst.';
+  document.querySelector('#empty-hint-none').hidden = wegenFilter;
+  document.querySelector('#empty-hint-filter').hidden = !wegenFilter;
+}
+
+/**
+ * Zeigt die Absenzen in der Tabelle an, oder den Leerzustand, wenn es keine gibt.
+ * @param {Array} absenzen - Liste der Absenzen, die angezeigt werden sollen
+ * @param {boolean} [gefiltert=false] - true, wenn die Liste durch einen Filter entstanden ist
+ */
+export function zeigeAbsenzenListe(absenzen, gefiltert = false) {
   const tabelle = document.querySelector('#absence-list');
-  const leerzustand = document.querySelector('#empty-state');
 
   tabelle.replaceChildren();
-  leerzustand.hidden = absenzen.length > 0;
+  zeigeLeerzustand(absenzen.length === 0, gefiltert);
 
   for (const absenz of absenzen) {
     tabelle.append(erstelleAbsenzZeile(absenz));
   }
 }
+
+/**
+ * Schreibt die Kennzahlen in die drei Kacheln oben auf der Übersicht.
+ * @param {{offen: number, unentschuldigt: number, lektionen: number}} kennzahlen - aus berechneKennzahlen
+ */
+export function zeigeKennzahlen({ offen, unentschuldigt, lektionen }) {
+  document.querySelector('#stat-open').textContent = offen;
+  document.querySelector('#stat-unexcused').textContent = unentschuldigt;
+  document.querySelector('#stat-lessons').textContent = lektionen;
+}

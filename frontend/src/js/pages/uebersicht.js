@@ -1,7 +1,7 @@
 // pages/uebersicht.js – Seite "Übersicht"
 import { ladeDaten } from '../api.js';
-import { fuelleDropdown, zeigeAbsenzenListe } from '../darstellung.js';
-import { filtereAbsenzen, sortiereAbsenzen } from '../filter.js';
+import { fuelleDropdown, zeigeAbsenzenListe, zeigeKennzahlen } from '../darstellung.js';
+import { filtereAbsenzen, sortiereAbsenzen, berechneKennzahlen } from '../filter.js';
 import { initialisiereKopfzeile } from '../kopfzeile.js';
 
 await initialisiereKopfzeile();
@@ -33,12 +33,13 @@ function leseFilter() {
   };
 }
 
-// Filtert und sortiert die geladenen Absenzen und zeigt die Liste neu an
+// Filtert und sortiert die geladenen Absenzen und zeigt Liste und Kennzahlen neu an
 function aktualisiereAnzeige() {
   const { sortierung, ...filter } = leseFilter();
   const passende = sortiereAbsenzen(filtereAbsenzen(alleAbsenzen, filter), sortierung);
 
-  zeigeAbsenzenListe(passende);
+  zeigeAbsenzenListe(passende, alleAbsenzen.length > 0);
+  zeigeKennzahlen(berechneKennzahlen(passende));
 }
 
 // Bei jeder Eingabe oder Auswahl sofort neu filtern

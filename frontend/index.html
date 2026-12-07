@@ -129,8 +129,9 @@
 
       <!-- Leerzustand: per JS anzeigen, wenn keine Absenzen vorhanden sind oder der Filter nichts findet -->
       <div id="empty-state" class="empty-state" hidden>
-        <p class="empty-state__title">Noch keine Absenzen erfasst.</p>
-        <p>Über <a href="/erfassen.html">«Absenz erfassen»</a> kannst du die erste Absenz eintragen.</p>
+        <p id="empty-state-title" class="empty-state__title">Noch keine Absenzen erfasst.</p>
+        <p id="empty-hint-none">Über <a href="/erfassen.html">«Absenz erfassen»</a> kannst du die erste Absenz eintragen.</p>
+        <p id="empty-hint-filter" hidden>Passe den Filter an oder klicke auf «Filter zurücksetzen».</p>
       </div>
     </section>
 
