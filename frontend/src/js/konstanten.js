@@ -54,3 +54,6 @@ export const ERFASSUNGSSTATUS = {
   [ROLLE.STUDIERENDE]: STATUS.GEMELDET,
   [ROLLE.DOZIERENDE]: STATUS.UNENTSCHULDIGT,
 };
+
+/** Erlaubte Anzahl Lektionen pro Absenz. Muss in Frontend und Backend gleich sein. */
+export const LEKTIONEN = { MIN: 1, MAX: 10 };

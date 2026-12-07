@@ -38,3 +38,6 @@ export const UEBERGAENGE = {
     [STATUS.ABGELEHNT]: ROLLE.DOZIERENDE,
   },
 };
+
+/** Erlaubte Anzahl Lektionen pro Absenz. Muss in Frontend und Backend gleich sein. */
+export const LEKTIONEN = { MIN: 1, MAX: 10 };

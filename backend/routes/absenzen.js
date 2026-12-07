@@ -1,4 +1,4 @@
-import { STARTSTATUS, STATUS, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG } from '../konstanten.js';
+import { STARTSTATUS, STATUS, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG, LEKTIONEN } from '../konstanten.js';
 import { Router } from "express";
 import db from "../db.js";
 
@@ -67,24 +67,53 @@ router.get('/:id', (req, res) => {
   res.json(absenz);
 });
 /**
- * Prüft die Eingaben für eine neue Absenz.
+ * Liefert das heutige Datum des Servers im Format JJJJ-MM-TT (lokale Zeitzone).
+ * @returns {string} z. B. "2026-12-07"
+ */
+function heutigesDatum() {
+  const jetzt = new Date();
+  jetzt.setMinutes(jetzt.getMinutes() - jetzt.getTimezoneOffset());
+  return jetzt.toISOString().slice(0, 10);
+}
+
+/**
+ * Prüft, ob ein Text ein echtes Datum im Format JJJJ-MM-TT ist (z. B. nicht der 30. Februar).
+ * @param {unknown} datum - der Wert aus der Anfrage
+ * @returns {boolean} true, wenn das Datum gültig ist
+ */
+function istGueltigesDatum(datum) {
+  if (typeof datum !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(datum)) {
+    return false;
+  }
+  const zeitpunkt = new Date(`${datum}T00:00:00Z`);
+  return !Number.isNaN(zeitpunkt.getTime()) && zeitpunkt.toISOString().startsWith(datum);
+}
+
+/**
+ * Prüft die Eingaben für eine Absenz (gleiche Regeln wie frontend/src/js/validierung.js).
  * @param {Object} daten - der Body der Anfrage
- * @returns {string|null} Fehlermeldung oder null, wenn alles stimmt
+ * @returns {{fehler: string, feld: string}|null} Fehlermeldung mit betroffenem Feld, oder null
  */
 function pruefeAbsenz(daten) {
   const { studentId, unterrichtId, datum, lektionen, status } = daten;
 
-  if (!Number.isInteger(studentId) || !Number.isInteger(unterrichtId)) {
-    return 'Bitte eine Person und einen Unterricht auswählen.';
+  if (!Number.isInteger(studentId) || studentId < 1) {
+    return { fehler: 'Bitte eine Person auswählen.', feld: 'studentId' };
   }
-  if (typeof datum !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(datum)) {
-    return 'Bitte ein gültiges Datum eingeben.';
+  if (!Number.isInteger(unterrichtId) || unterrichtId < 1) {
+    return { fehler: 'Bitte einen Unterricht auswählen.', feld: 'unterrichtId' };
   }
-  if (!Number.isInteger(lektionen) || lektionen < 1 || lektionen > 10) {
-    return 'Die Anzahl Lektionen muss zwischen 1 und 10 liegen.';
+  if (!istGueltigesDatum(datum)) {
+    return { fehler: 'Bitte ein gültiges Datum eingeben.', feld: 'datum' };
+  }
+  if (!Number.isInteger(lektionen) || lektionen < LEKTIONEN.MIN || lektionen > LEKTIONEN.MAX) {
+    return { fehler: `Die Anzahl Lektionen muss zwischen ${LEKTIONEN.MIN} und ${LEKTIONEN.MAX} liegen.`, feld: 'lektionen' };
   }
   if (!(status in STARTSTATUS)) {
-    return 'Eine neue Absenz kann nur gemeldet oder unentschuldigt sein.';
+    return { fehler: 'Eine neue Absenz kann nur gemeldet oder unentschuldigt sein.', feld: 'status' };
+  }
+  if (status === STATUS.GEMELDET && datum < heutigesDatum()) {
+    return { fehler: 'Im Voraus melden geht nur für heute oder ein späteres Datum.', feld: 'datum' };
   }
   return null;
 }
@@ -99,9 +128,9 @@ router.post('/', (req, res) => {
   }
 
   // 2. Eingaben prüfen
-  const fehler = pruefeAbsenz(req.body);
-  if (fehler !== null) {
-    return res.status(400).json({ fehler });
+  const pruefFehler = pruefeAbsenz(req.body ?? {});
+  if (pruefFehler !== null) {
+    return res.status(400).json(pruefFehler);
   }
 
   const { studentId, unterrichtId, datum, lektionen, status, grund } = req.body;
@@ -273,7 +302,7 @@ router.put('/:id', (req, res) => {
     lektionen,
   });
   if (pruefFehler !== null) {
-    return res.status(400).json({ fehler: pruefFehler });
+    return res.status(400).json(pruefFehler);
   }
 
   try {
