@@ -66,21 +66,22 @@ db.exec(`
     status         TEXT    NOT NULL DEFAULT 'unentschuldigt' CHECK (status IN ('gemeldet', 'unentschuldigt', 'eingereicht', 'entschuldigt', 'abgelehnt')),
     grund          TEXT,
     entschuldigung TEXT,
-    erstellt_am    TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    erstellt_am    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     UNIQUE (student_id, unterricht_id, datum),
     FOREIGN KEY (student_id)    REFERENCES benutzer(id),
     FOREIGN KEY (unterricht_id) REFERENCES unterricht(id)
   )
 `);
 
-// Jede Statusänderung einer Absenz mit Zeitpunkt und Rolle (U2.4)
+// Jede Statusänderung einer Absenz mit Zeitpunkt und Rolle (U2.4).
+// Zeitpunkte stehen in der lokalen Zeit des Servers, nicht in Weltzeit (UTC).
 db.exec(`
   CREATE TABLE IF NOT EXISTS verlauf (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     absenz_id INTEGER NOT NULL,
     status    TEXT    NOT NULL,
     rolle     TEXT    NOT NULL,
-    zeitpunkt TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    zeitpunkt TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (absenz_id) REFERENCES absenzen(id) ON DELETE CASCADE
   )
 `);

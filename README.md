@@ -29,7 +29,7 @@ Grundlage sind die User Stories und UML-Diagramme in [`docs/spezifikationen/`](d
 
 **Anmeldung (simuliert):** Es gibt kein Passwort. Oben rechts wählt man unter «Angemeldet als» eine Person. Das Frontend merkt sich die Auswahl im `sessionStorage` und schickt die ID bei jeder Anfrage im Header `X-Benutzer-Id` mit. Das Backend liest die Person in der Middleware `ladeBenutzer` und prüft bei jeder Aktion Rolle und Zuständigkeit.
 
-**Prüfungen an zwei Orten:** Das Formular wird im Browser geprüft (`validierung.js`, Fehler direkt beim Feld). Das Backend prüft dieselben Regeln noch einmal und antwortet bei einem Fehler mit `{ fehler, feld }`.
+**Prüfungen an zwei Orten:** Das Formular wird im Browser geprüft (`validierung.js`, Fehler direkt beim Feld). Das Backend prüft dieselben Regeln noch einmal und antwortet bei einem Fehler mit `{ fehler, feld }`. Fehler kommen immer als JSON zurück, auch bei einer unbekannten Adresse (404) oder wenn die Anfrage kein gültiges JSON ist (400).
 
 **API**
 
@@ -139,8 +139,8 @@ Die Testdaten enthalten 12 Absenzen in allen fünf Status, jede mit passendem Ve
 | `klassen` | Klassen (25A, 25B, 25C) |
 | `benutzer` | alle Personen mit Rolle; nur Studierende haben eine Klasse |
 | `unterricht` | welche Dozierende welches Fach in welcher Klasse unterrichtet |
-| `absenzen` | Person, Unterricht, Datum, Lektionen (1–10), Status, Grund, Entschuldigung |
-| `verlauf` | jede Statusänderung mit Status, Rolle und Zeitpunkt; wird beim Löschen der Absenz mitgelöscht |
+| `absenzen` | Person, Unterricht, Datum, Lektionen (1–10), Status, Grund und Entschuldigung (je höchstens 500 Zeichen) |
+| `verlauf` | jede Statusänderung mit Status, Rolle und Zeitpunkt (lokale Zeit des Servers); wird beim Löschen der Absenz mitgelöscht |
 
 Pro Person, Unterricht und Datum gibt es höchstens eine Absenz (auch bei schnellem Doppelklick).
 
@@ -161,7 +161,7 @@ Pro Person, Unterricht und Datum gibt es höchstens eine Absenz (auch bei schnel
 | – | Gemeldet | Studierende | nur für sich selbst, Datum heute oder später |
 | – | Unentschuldigt | Dozierende | nur im eigenen Unterricht, Person muss in der Klasse sein |
 | Gemeldet | Entschuldigt | Dozierende des Unterrichts | «Bestätigen» |
-| Unentschuldigt | Eingereicht | die betroffene Person | Begründung mit mindestens 10 Zeichen |
+| Unentschuldigt | Eingereicht | die betroffene Person | Begründung mit 10 bis 500 Zeichen |
 | Eingereicht | Entschuldigt | Dozierende des Unterrichts | «Entschuldigung akzeptieren» |
 | Eingereicht | Abgelehnt | Dozierende des Unterrichts | «Ablehnen» |
 
@@ -195,6 +195,8 @@ Zusätzlich zur Spezifikation:
 - Feldfehler verschwinden, sobald im Feld getippt wird, und der Fokus springt auf das erste fehlerhafte Feld.
 - Das Backend meldet bei einem Eingabefehler das betroffene Feld mit (`{ fehler, feld }`).
 - Das Datum wird als echtes Datum geprüft (der 30. Februar wird abgelehnt).
+- Grund und Begründung prüft auch das Backend auf Typ und Länge (höchstens 500 Zeichen, wie `maxlength` im Formular).
+- Fehlerantworten des Backends sind immer JSON, auch bei unbekannter Adresse oder ungültigem JSON.
 - Der Leerzustand unterscheidet «Noch keine Absenzen erfasst.» und «Keine Absenzen passen zum Filter.».
 - Testdaten mit allen Status und Verlauf werden beim ersten Start automatisch erzeugt.
 

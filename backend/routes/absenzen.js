@@ -1,8 +1,12 @@
-import { STARTSTATUS, STATUS, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG, LEKTIONEN } from '../konstanten.js';
+import { STARTSTATUS, STATUS, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG, MAX_TEXTLAENGE, LEKTIONEN } from '../konstanten.js';
 import { Router } from "express";
 import db from "../db.js";
 
 const router = Router();
+
+// SQL-Ausdruck für «jetzt» in der lokalen Zeit des Servers.
+// CURRENT_TIMESTAMP von SQLite wäre Weltzeit (UTC), also in der Schweiz 1 bis 2 Stunden zu früh.
+const JETZT = "datetime('now', 'localtime')";
 
 /**
  * Liefert die SQL-Bedingung, welche Absenzen eine Person sehen darf.
@@ -66,6 +70,7 @@ router.get('/:id', (req, res) => {
 
   res.json(absenz);
 });
+
 /**
  * Liefert das heutige Datum des Servers im Format JJJJ-MM-TT (lokale Zeitzone).
  * @returns {string} z. B. "2026-12-07"
@@ -90,17 +95,49 @@ function istGueltigesDatum(datum) {
 }
 
 /**
+ * Prüft, ob ein Wert eine gültige ID ist (ganze Zahl ab 1).
+ * @param {unknown} wert - der Wert aus der Anfrage
+ * @returns {boolean} true, wenn der Wert eine gültige ID ist
+ */
+function istGueltigeId(wert) {
+  return Number.isInteger(wert) && wert >= 1;
+}
+
+/**
+ * Prüft einen freiwilligen Text wie den Grund: er darf fehlen, sonst muss er ein Text
+ * mit höchstens MAX_TEXTLAENGE Zeichen sein.
+ * @param {unknown} wert - der Wert aus der Anfrage
+ * @returns {boolean} true, wenn der Wert in Ordnung ist
+ */
+function istGueltigerFreitext(wert) {
+  if (wert === undefined || wert === null) {
+    return true;
+  }
+  return typeof wert === 'string' && wert.trim().length <= MAX_TEXTLAENGE;
+}
+
+/**
+ * Entfernt Leerzeichen am Rand eines freiwilligen Textes. Ein leerer Text wird zu null.
+ * @param {string|null|undefined} wert - der geprüfte Text
+ * @returns {string|null} der bereinigte Text oder null
+ */
+function bereinigeText(wert) {
+  const text = (wert ?? '').trim();
+  return text === '' ? null : text;
+}
+
+/**
  * Prüft die Eingaben für eine Absenz (gleiche Regeln wie frontend/src/js/validierung.js).
  * @param {Object} daten - der Body der Anfrage
  * @returns {{fehler: string, feld: string}|null} Fehlermeldung mit betroffenem Feld, oder null
  */
 function pruefeAbsenz(daten) {
-  const { studentId, unterrichtId, datum, lektionen, status } = daten;
+  const { studentId, unterrichtId, datum, lektionen, status, grund } = daten;
 
-  if (!Number.isInteger(studentId) || studentId < 1) {
+  if (!istGueltigeId(studentId)) {
     return { fehler: 'Bitte eine Person auswählen.', feld: 'studentId' };
   }
-  if (!Number.isInteger(unterrichtId) || unterrichtId < 1) {
+  if (!istGueltigeId(unterrichtId)) {
     return { fehler: 'Bitte einen Unterricht auswählen.', feld: 'unterrichtId' };
   }
   if (!istGueltigesDatum(datum)) {
@@ -114,6 +151,9 @@ function pruefeAbsenz(daten) {
   }
   if (status === STATUS.GEMELDET && datum < heutigesDatum()) {
     return { fehler: 'Im Voraus melden geht nur für heute oder ein späteres Datum.', feld: 'datum' };
+  }
+  if (!istGueltigerFreitext(grund)) {
+    return { fehler: `Der Grund muss ein Text mit höchstens ${MAX_TEXTLAENGE} Zeichen sein.`, feld: 'grund' };
   }
   return null;
 }
@@ -165,11 +205,11 @@ function pruefeNeueAbsenz(person, daten) {
 const speichereNeueAbsenz = db.transaction((daten, rolle) => {
   const { studentId, unterrichtId, datum, lektionen, status, grund } = daten;
   const result = db.prepare(`
-    INSERT INTO absenzen (student_id, unterricht_id, datum, lektionen, status, grund)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(studentId, unterrichtId, datum, lektionen, status, grund ?? null);
+    INSERT INTO absenzen (student_id, unterricht_id, datum, lektionen, status, grund, erstellt_am)
+    VALUES (?, ?, ?, ?, ?, ?, ${JETZT})
+  `).run(studentId, unterrichtId, datum, lektionen, status, bereinigeText(grund));
 
-  db.prepare('INSERT INTO verlauf (absenz_id, status, rolle) VALUES (?, ?, ?)')
+  db.prepare(`INSERT INTO verlauf (absenz_id, status, rolle, zeitpunkt) VALUES (?, ?, ?, ${JETZT})`)
     .run(result.lastInsertRowid, status, rolle);
 
   return result.lastInsertRowid;
@@ -224,8 +264,25 @@ function ladeAbsenzMitDozierende(idText) {
 }
 
 /**
+ * Prüft die Begründung beim Entschuldigen: ein Text mit MIN_BEGRUENDUNG bis MAX_TEXTLAENGE Zeichen.
+ * @param {unknown} begruendung - der Wert aus der Anfrage
+ * @returns {{httpStatus: number, fehler: string, feld: string}|null} der Fehler oder null
+ */
+function pruefeBegruendung(begruendung) {
+  const laenge = typeof begruendung === 'string' ? begruendung.trim().length : 0;
+  let fehler = null;
+
+  if (laenge < MIN_BEGRUENDUNG) {
+    fehler = `Die Begründung muss mindestens ${MIN_BEGRUENDUNG} Zeichen lang sein.`;
+  } else if (laenge > MAX_TEXTLAENGE) {
+    fehler = `Die Begründung darf höchstens ${MAX_TEXTLAENGE} Zeichen lang sein.`;
+  }
+  return fehler === null ? null : { httpStatus: 400, fehler, feld: 'begruendung' };
+}
+
+/**
  * Prüft einen Statuswechsel: erlaubter Übergang, richtige Rolle, eigene Absenz bzw. eigener
- * Unterricht und beim Entschuldigen eine genügend lange Begründung.
+ * Unterricht und beim Entschuldigen eine Begründung mit passender Länge.
  * @param {Object} absenz - die Absenz mit dozierende_id
  * @param {{id: number, rolle: string}} person - die angemeldete Person
  * @param {string} neuerStatus - der gewünschte Status
@@ -245,15 +302,7 @@ function pruefeStatuswechsel(absenz, person, neuerStatus, begruendung) {
     return { httpStatus: 403, fehler: 'Du darfst diesen Statuswechsel nicht durchführen.' };
   }
 
-  const begruendungZuKurz = typeof begruendung !== 'string' || begruendung.trim().length < MIN_BEGRUENDUNG;
-  if (neuerStatus === STATUS.EINGEREICHT && begruendungZuKurz) {
-    return {
-      httpStatus: 400,
-      fehler: `Die Begründung muss mindestens ${MIN_BEGRUENDUNG} Zeichen lang sein.`,
-      feld: 'begruendung',
-    };
-  }
-  return null;
+  return neuerStatus === STATUS.EINGEREICHT ? pruefeBegruendung(begruendung) : null;
 }
 
 /**
@@ -266,7 +315,7 @@ function pruefeStatuswechsel(absenz, person, neuerStatus, begruendung) {
 const speichereStatus = db.transaction((id, neuerStatus, entschuldigung, rolle) => {
   db.prepare('UPDATE absenzen SET status = ?, entschuldigung = ? WHERE id = ?')
     .run(neuerStatus, entschuldigung, id);
-  db.prepare('INSERT INTO verlauf (absenz_id, status, rolle) VALUES (?, ?, ?)')
+  db.prepare(`INSERT INTO verlauf (absenz_id, status, rolle, zeitpunkt) VALUES (?, ?, ?, ${JETZT})`)
     .run(id, neuerStatus, rolle);
 });
 
@@ -331,6 +380,7 @@ router.put('/:id', (req, res) => {
     status: absenz.status,
     datum,
     lektionen,
+    grund,
   });
   if (pruefFehler !== null) {
     return res.status(400).json(pruefFehler);
@@ -338,7 +388,7 @@ router.put('/:id', (req, res) => {
 
   try {
     db.prepare('UPDATE absenzen SET datum = ?, lektionen = ?, grund = ? WHERE id = ?')
-      .run(datum, lektionen, grund ?? null, absenz.id);
+      .run(datum, lektionen, bereinigeText(grund), absenz.id);
     res.json(db.prepare('SELECT * FROM absenzen WHERE id = ?').get(absenz.id));
   } catch (dbFehler) {
     if (dbFehler.code === 'SQLITE_CONSTRAINT_UNIQUE') {

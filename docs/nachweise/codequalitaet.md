@@ -1,14 +1,14 @@
 # Codequalität
 
-Datum: 07.12.2026 · Stand: nach dem Aufräumen · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im README
+Datum: 07.12.2026 · Stand: nach dem Aufräumen und dem Gesamttest · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im README
 
 ## Ergebnis
 
 | Prüfung | Wie geprüft | Ergebnis |
 |---|---|---|
 | Verbotene Muster: `var`, `==` und `!=`, `innerHTML`, `onclick=` (alle `on…=`), `style=`, `!important` | Suche in allen `.js`-, `.html`- und `.css`-Dateien | ✅ 0 Treffer |
-| Funktionen höchstens 40 Zeilen (G4.4) | Skript zählt die Zeilen jeder Funktion | ✅ 91 Funktionen, die längste hat 35 Zeilen (PUT-Route in `backend/routes/absenzen.js`) |
-| JSDoc | Skript prüft den Kommentar vor jeder Funktion | ✅ 62 von 62 benannten Funktionen, darunter alle 17 exportierten |
+| Funktionen höchstens 40 Zeilen (G4.4) | Skript zählt die Zeilen jeder Funktion | ✅ 97 Funktionen, die längste hat 36 Zeilen (PUT-Route in `backend/routes/absenzen.js`) |
+| JSDoc | Skript prüft den Kommentar vor jeder Funktion | ✅ 67 von 67 benannten Funktionen, darunter alle 17 exportierten |
 | Statische Prüfung mit ESLint 10 | 20 JS-Dateien, Regeln siehe unten | ✅ 0 Probleme |
 | Fehlerbehandlung | Jedes Laden vom Backend steht in `try`/`catch` und zeigt eine Meldung; getestet mit gestopptem Backend und blockierter Route | ✅ kein Absturz, Meldung sichtbar |
 | HTML | Skript: keine doppelten `id`, jedes Formularfeld hat ein `<label>`, alle `aria-describedby` und `aria-labelledby` zeigen auf vorhandene Elemente | ✅ 3 Seiten |
@@ -27,12 +27,13 @@ ESLint-Regeln der Prüfung: `no-var`, `eqeqeq`, `prefer-const`, `no-unused-vars`
 - Favicon ergänzt (vorher meldete die Konsole einen 404-Fehler für `favicon.ico`), Gruppenname im Footer eingetragen.
 - Falsche Kommentare korrigiert (`.gitignore`, `MIN_BEGRUENDUNG`), `package.json` mit Beschreibung und richtigem Einstiegspunkt.
 
-## Kontrolle nach dem Aufräumen
+## Kontrolle nach dem Aufräumen und dem Gesamttest
 
-Nach den Änderungen wurden alle automatischen Browser-Tests wiederholt (Playwright in Chrome, nicht Teil des Repositories). Alle 126 Prüfungen sind bestanden:
+Nach den Änderungen wurden alle automatischen Tests wiederholt (Playwright in Chrome und direkte Anfragen ans Backend, nicht Teil des Repositories). Alle 170 Prüfungen sind bestanden:
 
 | Bereich | Prüfungen |
 |---|---|
+| Behobene Fehler aus dem Gesamttest (Uhrzeit, Leerzustand, Textlängen, JSON-Fehler), siehe [gesamttest.md](gesamttest.md) | 44 |
 | Gesamttest: ganzer Ablauf in allen Rollen | 33 |
 | Formular und Validierung (Frontend und Backend) | 27 |
 | Übersicht: Filter, Sortierung, Kennzahlen, Leerzustand | 19 |

@@ -20,6 +20,38 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+// Unbekannte API-Adresse: Antwort als JSON statt als HTML-Fehlerseite
+app.use('/api', (req, res) => {
+  res.status(404).json({ fehler: 'Diese Adresse gibt es nicht.' });
+});
+
+/**
+ * Fängt Fehler aus allen Routen ab und antwortet mit JSON statt mit einer HTML-Fehlerseite.
+ * Eine Anfrage, die nicht gelesen werden kann (zum Beispiel ungültiges JSON), ergibt den
+ * Status 4xx, alles andere 500. Express erkennt diese Funktion an ihren vier Parametern.
+ * @param {Error & {status?: number}} fehler - der aufgetretene Fehler
+ * @param {import('express').Request} req - die Anfrage
+ * @param {import('express').Response} res - die Antwort
+ * @param {import('express').NextFunction} next - gibt den Fehler weiter, falls schon geantwortet wurde
+ */
+function behandleFehler(fehler, req, res, next) {
+  if (res.headersSent) {
+    return next(fehler);
+  }
+
+  const istEingabefehler = Number.isInteger(fehler.status) && fehler.status >= 400 && fehler.status < 500;
+  if (!istEingabefehler) {
+    console.error(fehler);
+  }
+  res.status(istEingabefehler ? fehler.status : 500).json({
+    fehler: istEingabefehler
+      ? 'Die Anfrage konnte nicht gelesen werden (zum Beispiel ungültiges JSON).'
+      : 'Auf dem Server ist ein Fehler passiert.',
+  });
+}
+
+app.use(behandleFehler);
+
 app.listen(PORT, () => {
   console.log(`Backend läuft auf http://localhost:${PORT}`);
 });

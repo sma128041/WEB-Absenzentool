@@ -39,5 +39,8 @@ export const UEBERGAENGE = {
   },
 };
 
+/** Höchste Länge für freie Texte (Grund, Begründung). Die Textfelder im HTML haben dasselbe maxlength. */
+export const MAX_TEXTLAENGE = 500;
+
 /** Erlaubte Anzahl Lektionen pro Absenz. Muss in Frontend und Backend gleich sein. */
 export const LEKTIONEN = { MIN: 1, MAX: 10 };
