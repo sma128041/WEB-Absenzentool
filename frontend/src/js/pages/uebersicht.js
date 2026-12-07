@@ -13,10 +13,13 @@ const filterFormular = document.querySelector('#filter-form');
 // Alle Absenzen werden einmal geladen und danach nur noch im Browser gefiltert und sortiert
 let alleAbsenzen = [];
 
-// Erfolgsmeldung zeigen, wenn wir von "Absenz erfassen" kommen
+// Erfolgsmeldung zeigen, wenn wir von "Absenz erfassen" oder vom Löschen kommen
 const parameter = new URLSearchParams(window.location.search);
 if (parameter.get('gespeichert') === '1') {
   document.querySelector('#saved-message').hidden = false;
+}
+if (parameter.get('geloescht') === '1') {
+  document.querySelector('#deleted-message').hidden = false;
 }
 
 /**

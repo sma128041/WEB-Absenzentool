@@ -113,12 +113,11 @@ function zeigeAktionen(absenz, person) {
     ? 'Bestätigen'
     : 'Entschuldigung akzeptieren';
   knopfAblehnen.hidden = !darfWechseln(absenz, person, STATUS.ABGELEHNT);
-  knopfLoeschen.hidden = true; // folgt mit der DELETE-Route
+  // Löschen dürfen nur die Dozierenden des Unterrichts (wie im Backend)
+  const istEigenerUnterricht = person?.rolle === ROLLE.DOZIERENDE && absenz.dozierende_id === person.id;
+  knopfLoeschen.hidden = !istEigenerUnterricht;
 
-  const darfBearbeiten =
-    person?.rolle === ROLLE.DOZIERENDE &&
-    absenz.dozierende_id === person.id &&
-    absenz.status === STATUS.UNENTSCHULDIGT;
+  const darfBearbeiten = istEigenerUnterricht && absenz.status === STATUS.UNENTSCHULDIGT;
 
   knopfBearbeiten.hidden = !darfBearbeiten;
   knopfBearbeiten.href = `/erfassen.html?id=${absenz.id}`;
@@ -135,6 +134,7 @@ function zeigeAktionen(absenz, person) {
 function sperreAktionen(gesperrt) {
   knopfAnnehmen.disabled = gesperrt;
   knopfAblehnen.disabled = gesperrt;
+  knopfLoeschen.disabled = gesperrt;
   entschuldigungsFormular.querySelector('button[type="submit"]').disabled = gesperrt;
 }
 
@@ -184,6 +184,32 @@ async function aendereStatus(id, person, neuerStatus, begruendung) {
 }
 
 /**
+ * Fragt nach, löscht die Absenz samt Verlauf und leitet zur Übersicht weiter.
+ * @param {number} id - die ID der Absenz
+ */
+async function loescheAbsenz(id) {
+  const sicher = window.confirm('Willst du diese Absenz wirklich löschen? Der Verlauf wird dabei auch gelöscht.');
+  if (!sicher) {
+    return;
+  }
+
+  aktionsMeldung.hidden = true;
+  sperreAktionen(true);
+  try {
+    const { ok, daten } = await sendeDaten(`/api/absenzen/${id}`, {}, 'DELETE');
+    if (ok) {
+      window.location.href = '/?geloescht=1';
+      return;
+    }
+    zeigeAktionsmeldung(daten.fehler, true);
+  } catch {
+    zeigeAktionsmeldung('Keine Verbindung zum Server. Bitte später erneut versuchen.', true);
+  } finally {
+    sperreAktionen(false);
+  }
+}
+
+/**
  * Verbindet die Knöpfe und das Formular mit dem Statuswechsel.
  * @param {number} id - die ID der Absenz
  * @param {{rolle: string}|null} person - die angemeldete Person
@@ -191,6 +217,7 @@ async function aendereStatus(id, person, neuerStatus, begruendung) {
 function verbindeAktionen(id, person) {
   knopfAnnehmen.addEventListener('click', () => aendereStatus(id, person, STATUS.ENTSCHULDIGT));
   knopfAblehnen.addEventListener('click', () => aendereStatus(id, person, STATUS.ABGELEHNT));
+  knopfLoeschen.addEventListener('click', () => loescheAbsenz(id));
 
   entschuldigungsFormular.addEventListener('submit', async (event) => {
     event.preventDefault();

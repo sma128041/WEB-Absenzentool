@@ -33,7 +33,7 @@ export async function ladeDaten(url) {
  * Schickt Daten an das Backend (Standard: POST).
  * @param {string} url - z. B. '/api/absenzen'
  * @param {Object} daten - wird als JSON mitgeschickt
- * @param {string} [methode='POST'] - 'POST', 'PUT' oder 'PATCH'
+ * @param {string} [methode='POST'] - 'POST', 'PUT', 'PATCH' oder 'DELETE'
  * @returns {Promise<{ok: boolean, daten: any}>} ok ist true bei Erfolg (Status 200–299)
  */
 export async function sendeDaten(url, daten, methode = 'POST') {
