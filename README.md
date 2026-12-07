@@ -105,6 +105,68 @@ Danach im Browser öffnen: http://localhost:5173
 
 Server stoppen: `Ctrl + C`
 
+**Testdaten neu laden:** Backend stoppen, den Ordner `backend/data/` löschen und das Backend wieder starten. Die Datenbank wird dann mit den Testdaten neu erzeugt.
+
+## Rollen und Beispielpersonen
+
+Alle Personen sind erfunden und haben kein Passwort. Ist noch niemand gewählt, ist man als Sandra Huber (Schulleitung) angemeldet.
+
+| Person | Rolle | Klasse / Unterricht | Sieht | Darf |
+|---|---|---|---|---|
+| Lena Meier | Studierende | 25A | eigene Absenzen | im Voraus melden, unentschuldigte Absenzen entschuldigen |
+| Noah Keller | Studierende | 25A | eigene Absenzen | wie oben |
+| Mia Schneider | Studierende | 25A | eigene Absenzen | wie oben |
+| Luca Brunner | Studierende | 25B | eigene Absenzen | wie oben |
+| Anna Weber | Dozierende | CYS 25A, WEB 25A, WEB 25B | Absenzen ihres Unterrichts | erfassen, bestätigen, akzeptieren, ablehnen, bearbeiten, löschen |
+| Marco Frei | Dozierende | DTR 25A, LDS 25B | Absenzen seines Unterrichts | wie oben |
+| Sandra Huber | Schulleitung | – | alle Absenzen und Kennzahlen | nur ansehen, filtern und sortieren |
+
+Die Testdaten enthalten 12 Absenzen in allen fünf Status, jede mit passendem Verlauf.
+
+**Kurz ausprobieren:**
+
+1. Als **Lena Meier** die unentschuldigte Absenz vom 03.11.2026 öffnen und mit einer Begründung entschuldigen.
+2. Zu **Anna Weber** wechseln, dieselbe Absenz öffnen und die Entschuldigung akzeptieren. Im Verlauf stehen jetzt drei Einträge.
+3. Als **Sandra Huber** in der Übersicht nach Fach und Status filtern. Die Kennzahlen passen sich an.
+
+## Daten und Status
+
+**Tabellen** (`backend/db.js`)
+
+| Tabelle | Inhalt |
+|---|---|
+| `faecher` | Fächer (CYS, DTR, WEB, LDS) |
+| `klassen` | Klassen (25A, 25B, 25C) |
+| `benutzer` | alle Personen mit Rolle; nur Studierende haben eine Klasse |
+| `unterricht` | welche Dozierende welches Fach in welcher Klasse unterrichtet |
+| `absenzen` | Person, Unterricht, Datum, Lektionen (1–10), Status, Grund, Entschuldigung |
+| `verlauf` | jede Statusänderung mit Status, Rolle und Zeitpunkt; wird beim Löschen der Absenz mitgelöscht |
+
+Pro Person, Unterricht und Datum gibt es höchstens eine Absenz (auch bei schnellem Doppelklick).
+
+**Status** (siehe [Zustandsdiagramm](docs/spezifikationen/diagramme/3_zustand_absenz.png))
+
+| Status | Bedeutung |
+|---|---|
+| Gemeldet | Studierende haben die Absenz im Voraus gemeldet |
+| Unentschuldigt | Dozierende haben die Absenz im Unterricht erfasst |
+| Eingereicht | Studierende haben eine Entschuldigung eingereicht, sie wartet auf den Entscheid |
+| Entschuldigt | bestätigt oder Entschuldigung akzeptiert (Endzustand) |
+| Abgelehnt | Entschuldigung abgelehnt (Endzustand) |
+
+**Erlaubte Übergänge** (`UEBERGAENGE` in `backend/konstanten.js` und `frontend/src/js/konstanten.js`)
+
+| Von | Nach | Wer | Bedingung |
+|---|---|---|---|
+| – | Gemeldet | Studierende | nur für sich selbst, Datum heute oder später |
+| – | Unentschuldigt | Dozierende | nur im eigenen Unterricht, Person muss in der Klasse sein |
+| Gemeldet | Entschuldigt | Dozierende des Unterrichts | «Bestätigen» |
+| Unentschuldigt | Eingereicht | die betroffene Person | Begründung mit mindestens 10 Zeichen |
+| Eingereicht | Entschuldigt | Dozierende des Unterrichts | «Entschuldigung akzeptieren» |
+| Eingereicht | Abgelehnt | Dozierende des Unterrichts | «Ablehnen» |
+
+Alle anderen Wechsel, zum Beispiel Abgelehnt → Entschuldigt, blendet die Oberfläche aus, und das Backend lehnt sie mit Status 400 ab. Eine Aktion der falschen Rolle oder Person beantwortet das Backend mit 403.
+
 ## Quellen
 
 - Express 5: <https://expressjs.com/>
