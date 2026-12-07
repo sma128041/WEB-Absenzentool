@@ -200,6 +200,78 @@ Zusätzlich zur Spezifikation:
 
 Nicht umgesetzt sind die Could-Stories C1 (Anmelden mit E-Mail und Passwort), C2 (Warnung bei Absenzengrenze) und C3 (CSV-Export).
 
+## Struktur
+
+```text
+WEB-Absenzentool/
+├── README.md
+├── backend/
+│   ├── package.json           Abhängigkeiten und Scripts (npm run dev)
+│   ├── server.js              Express-Server, bindet die Routen ein (Port 3000)
+│   ├── db.js                  Tabellen anlegen und Testdaten einfügen
+│   ├── konstanten.js          Status, Rollen, Übergänge, Grenzwerte
+│   ├── middleware/
+│   │   └── benutzer.js        ladeBenutzer: Person aus X-Benutzer-Id lesen
+│   ├── routes/
+│   │   ├── absenzen.js        GET, POST, PUT, DELETE, PATCH /status
+│   │   ├── benutzer.js        Personen, optional nach Rolle
+│   │   ├── unterricht.js      Unterricht der angemeldeten Person
+│   │   ├── faecher.js         Fächer
+│   │   └── klassen.js         Klassen
+│   └── data/                  SQLite-Datei (nicht im Repository)
+├── frontend/
+│   ├── package.json           Abhängigkeiten und Scripts (npm run dev)
+│   ├── vite.config.js         Proxy /api → Backend, Build mit drei Seiten
+│   ├── index.html             Übersicht mit Kennzahlen, Filter und Liste
+│   ├── erfassen.html          Absenz erfassen, melden oder bearbeiten
+│   ├── detail.html            Angaben, Aktionen und Verlauf einer Absenz
+│   └── src/
+│       ├── css/style.css      Gestaltung aller Seiten
+│       └── js/
+│           ├── api.js         ladeDaten, sendeDaten (mit Header X-Benutzer-Id)
+│           ├── sitzung.js     angemeldete Person im sessionStorage
+│           ├── kopfzeile.js   Dropdown «Angemeldet als»
+│           ├── konstanten.js  Status, Rollen, Übergänge, Anzeigetexte
+│           ├── darstellung.js Tabelle, Kennzahlen, Leerzustand, Feldfehler
+│           ├── filter.js      filtereAbsenzen, sortiereAbsenzen, berechneKennzahlen
+│           ├── validierung.js pruefeAbsenzFormular
+│           └── pages/
+│               ├── uebersicht.js   Einstiegspunkt der Übersicht
+│               ├── erfassen.js     Einstiegspunkt Erfassen und Bearbeiten
+│               └── detail.js       Einstiegspunkt der Detailseite
+└── docs/
+    ├── spezifikationen/       User Stories, UML-Diagramme, Canvas
+    └── nachweise/             Nachweise (Screenshots, Prüfberichte)
+```
+
+## Aufgaben
+
+Die Arbeit ist in einer gemeinsamen To-do-Liste aufgeteilt. Die Tabelle zeigt, wer wofür zuständig ist.
+
+| Bereich | Sabri | Muza | Abu |
+|---|---|---|---|
+| Backend | Server und Datenbank aufgesetzt, Tabellen, erste Routen (Fächer, Klassen, Benutzer, Unterricht, GET und POST `/api/absenzen`) | Konstanten, Middleware `ladeBenutzer`, Filter nach Rolle, `fach_id` in GET `/api/absenzen`, Routen GET `/:id`, PATCH `/status`, PUT und DELETE | Testdaten in `db.js`, Prüfungen mit `{ fehler, feld }`, Datum beim Melden prüfen |
+| Frontend | HTML- und CSS-Grundgerüst, `api.js`, Erfassen-Formular, Übersicht lädt die Liste | Konstanten, `sitzung.js`, Kopfzeile «Angemeldet als», Detailseite mit Aktionen und Verlauf, Erfassen je Rolle, Bearbeiten-Modus | `filter.js`, Übersicht mit Filter, Sortierung, Kennzahlen und Leerzustand, `validierung.js`, Feldfehler, Löschen-Knopf |
+| Qualität | – | – | Aufräumen (JSDoc, Funktionslänge, verbotene Muster), Gesamttest, Nachweise, Test von null |
+| Dokumentation | Installationsanleitung, Spezifikationen im Repository | Nachweisordner | README |
+
+Das Grundgerüst aus Oktober und November wurde über Sabris Konto `sma128041` committet. Seit Dezember committen Muza und Abu ihre Teile selbst.
+
+Hinweise zu einzelnen Commits von Abu:
+
+- `cda25eb` (Testdaten) und `ca7a49b` (Test-Commit) vom 04.12.2026 laufen unter einem falschen Git-Konto, das auf Abus Laptop noch eingestellt war.
+- `97f5fe0` (`filter.js`) hat eine englische Meldung, weil sie automatisch erzeugt wurde.
+
+## KI-Deklaration
+
+Wir haben KI-Werkzeuge eingesetzt. Die Tabelle zeigt, wer welches Werkzeug wofür benutzt hat.
+
+| Wer | Werkzeug | Wofür |
+|---|---|---|
+| Abu | Claude (Anthropic) | Code, automatische Tests im Browser und README-Texte für die Aufgaben in Abus Spalte oben. Abu hat sich die Änderungen zeigen und erklären lassen und sie selbst committet. |
+| Sabri | KI laut Commit-Meldungen (*Werkzeug bitte ergänzen*) | HTML- und CSS-Grundgerüst, Ordnerstruktur des Frontends |
+| Muza | *(bitte ergänzen)* | *(bitte ergänzen)* |
+
 ## Quellen
 
 - Express 5: <https://expressjs.com/>
