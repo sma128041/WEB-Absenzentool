@@ -167,6 +167,39 @@ Pro Person, Unterricht und Datum gibt es höchstens eine Absenz (auch bei schnel
 
 Alle anderen Wechsel, zum Beispiel Abgelehnt → Entschuldigt, blendet die Oberfläche aus, und das Backend lehnt sie mit Status 400 ab. Eine Aktion der falschen Rolle oder Person beantwortet das Backend mit 403.
 
+## Abweichungen von der Spezifikation
+
+Grundlage sind die [User Stories](docs/spezifikationen/user-stories.md). An einer Stelle weichen wir bewusst davon ab:
+
+| Wo | Spezifikation | Umsetzung | Grund |
+|---|---|---|---|
+| M1.1 Rolle wählen | In der Kopfzeile wird die Rolle gewählt | In der Kopfzeile wird eine **Person** gewählt («Angemeldet als»); die Rolle ergibt sich aus der Person | Ohne Person kann das Backend nicht prüfen, ob es die eigene Absenz oder der eigene Unterricht ist (M6.2, M7.1, M8.1) |
+
+An diesen Stellen lässt die Spezifikation etwas offen, und wir haben es so festgelegt:
+
+| Wo | Offen | Festgelegt |
+|---|---|---|
+| M2.2 Datum beim Melden | ob «heute» noch geht | Heute ist erlaubt, gestern nicht |
+| S2.1 «Offene Entschuldigungen» | welche Status zählen | nur **Eingereicht**, weil nur dort ein Entscheid aussteht |
+| S4.1 Bearbeiten | ob Person und Unterricht änderbar sind | gesperrt; änderbar sind nur Datum, Lektionen und Grund |
+| S5 Löschen | bei welchem Status gelöscht werden darf | bei jedem Status, aber nur durch die Dozierenden des Unterrichts |
+| Status «Eingereicht» | Anzeigetext | heisst in der Oberfläche «Entschuldigung eingereicht» |
+| Angemeldete Person | wo die Auswahl gespeichert wird | im `sessionStorage`: gilt pro Browser-Tab und endet mit dem Tab |
+
+## Bonus
+
+Umgesetzt sind alle Must-Stories (M1–M9) und alle Should-Stories (S1–S5), also auch Filtern und Sortieren, Kennzahlen, Bearbeiten und Löschen.
+
+Zusätzlich zur Spezifikation:
+
+- Feldfehler verschwinden, sobald im Feld getippt wird, und der Fokus springt auf das erste fehlerhafte Feld.
+- Das Backend meldet bei einem Eingabefehler das betroffene Feld mit (`{ fehler, feld }`).
+- Das Datum wird als echtes Datum geprüft (der 30. Februar wird abgelehnt).
+- Der Leerzustand unterscheidet «Noch keine Absenzen erfasst.» und «Keine Absenzen passen zum Filter.».
+- Testdaten mit allen Status und Verlauf werden beim ersten Start automatisch erzeugt.
+
+Nicht umgesetzt sind die Could-Stories C1 (Anmelden mit E-Mail und Passwort), C2 (Warnung bei Absenzengrenze) und C3 (CSV-Export).
+
 ## Quellen
 
 - Express 5: <https://expressjs.com/>
