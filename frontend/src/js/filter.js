@@ -19,7 +19,7 @@ function vollerName(absenz) {
  * @param {Object} [filter] - die gewählten Filter
  * @param {string} [filter.suche] - Teil des Namens, Gross-/Kleinschreibung egal
  * @param {string|number} [filter.fachId] - ID des Fachs (Wert aus dem Dropdown)
- * @param {string} [filter.status] - Statuswert, z. B. 'eingereicht'
+ * @param {string} [filter.status] - ein Statuswert aus STATUS (konstanten.js)
  * @returns {Array<Object>} neue Liste mit den passenden Absenzen
  */
 export function filtereAbsenzen(absenzen, { suche = '', fachId = '', status = '' } = {}) {
@@ -33,6 +33,9 @@ export function filtereAbsenzen(absenzen, { suche = '', fachId = '', status = ''
   });
 }
 
+/** Sortierung, die gilt, wenn nichts oder etwas Unbekanntes gewählt ist. */
+export const STANDARD_SORTIERUNG = 'date-desc';
+
 // Vergleichsfunktionen zu den Werten im Dropdown «Sortieren nach» (index.html)
 const VERGLEICHE = {
   'date-desc': (a, b) => b.datum.localeCompare(a.datum),
@@ -44,11 +47,11 @@ const VERGLEICHE = {
 /**
  * Sortiert Absenzen. Unbekannte Werte sortieren nach Datum, neueste zuerst.
  * @param {Array<Object>} absenzen - Liste vom Backend
- * @param {string} [sortierung='date-desc'] - 'date-desc', 'date-asc', 'name-asc' oder 'lessons-desc'
+ * @param {string} [sortierung=STANDARD_SORTIERUNG] - 'date-desc', 'date-asc', 'name-asc' oder 'lessons-desc'
  * @returns {Array<Object>} neue, sortierte Liste
  */
-export function sortiereAbsenzen(absenzen, sortierung = 'date-desc') {
-  const vergleich = VERGLEICHE[sortierung] ?? VERGLEICHE['date-desc'];
+export function sortiereAbsenzen(absenzen, sortierung = STANDARD_SORTIERUNG) {
+  const vergleich = VERGLEICHE[sortierung] ?? VERGLEICHE[STANDARD_SORTIERUNG];
   return [...absenzen].sort(vergleich);
 }
 

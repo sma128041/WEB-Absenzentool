@@ -1,3 +1,6 @@
+// server.js – Einstiegspunkt des Backends: startet Express, bindet die Routen ein und
+// sorgt dafür, dass auch Fehler als JSON beantwortet werden.
+
 import express from 'express';
 import faecherRouter from './routes/faecher.js';
 import absenzenRouter from './routes/absenzen.js';

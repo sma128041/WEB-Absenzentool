@@ -1,3 +1,5 @@
+// routes/unterricht.js – Adresse /api/unterricht: der Unterricht, den die angemeldete Person sehen darf.
+
 import { Router } from 'express';
 import db from '../db.js';
 import { ROLLE } from '../konstanten.js';

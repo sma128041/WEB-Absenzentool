@@ -1,8 +1,12 @@
-import { STATUS_TEXT } from './konstanten.js';
+// darstellung.js – Darstellung: schreibt Daten ins DOM (Dropdowns, Tabelle, Kennzahlen, Badges, Feldfehler).
+// Keine Anfragen ans Backend und keine Regeln; die Daten bekommt jede Funktion als Parameter.
+
+import { STATUS_KLASSE, STATUS_TEXT } from './konstanten.js';
+
 /**
- * Füllt ein Dropdown mit Optionen aus einer Liste.
+ * Füllt ein Dropdown mit Optionen aus einer Liste. Der Wert jeder Option ist die id des Eintrags.
  * @param {HTMLSelectElement} dropdown - das <select>-Element
- * @param {Array} eintraege - die Daten vom Backend
+ * @param {Array<Object>} eintraege - Einträge mit id, z. B. vom Backend
  * @param {string} textFeld - welches Feld als Text angezeigt wird
  */
 export function fuelleDropdown(dropdown, eintraege, textFeld) {
@@ -22,6 +26,16 @@ export function fuelleDropdown(dropdown, eintraege, textFeld) {
 export function formatiereDatum(isoDatum) {
   const [jahr, monat, tag] = isoDatum.split('-');
   return `${tag}.${monat}.${jahr}`;
+}
+
+/**
+ * Zeigt einen Status als farbiges Badge. Text und Farbe kommen aus den Konstanten.
+ * @param {HTMLElement} badge - das Element mit der Klasse «badge»
+ * @param {string} status - der Statuswert der Absenz
+ */
+export function zeigeStatusBadge(badge, status) {
+  badge.textContent = STATUS_TEXT[status];
+  badge.className = `badge ${STATUS_KLASSE[status]}`;
 }
 
 /**
@@ -48,9 +62,7 @@ function erstelleAbsenzZeile(absenz) {
   setzeFeld(zeile, 'subject', absenz.fach);
   setzeFeld(zeile, 'lessons', absenz.lektionen);
 
-  const badge = zeile.querySelector('[data-field="status"]');
-  badge.textContent = STATUS_TEXT[absenz.status];
-  badge.classList.add(`badge--${absenz.status}`);
+  zeigeStatusBadge(zeile.querySelector('[data-field="status"]'), absenz.status);
 
   zeile.querySelector('[data-field="link"]').href = `/detail.html?id=${absenz.id}`;
 

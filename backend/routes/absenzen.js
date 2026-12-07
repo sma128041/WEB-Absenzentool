@@ -1,12 +1,32 @@
-import { STARTSTATUS, STATUS, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG, MAX_TEXTLAENGE, LEKTIONEN } from '../konstanten.js';
-import { Router } from "express";
-import db from "../db.js";
+// routes/absenzen.js – alle Adressen unter /api/absenzen: Anfrage lesen, Datenbank lesen oder
+// schreiben, antworten. Die Regeln selbst stehen in validierung.js (Eingaben) und prozess.js (Rechte).
+
+import { Router } from 'express';
+import db from '../db.js';
+import { STARTSTATUS, STATUS, ROLLE } from '../konstanten.js';
+import { pruefeAbsenz, bereinigeText } from '../validierung.js';
+import { istZustaendig, pruefeStatuswechsel } from '../prozess.js';
 
 const router = Router();
 
 // SQL-Ausdruck für «jetzt» in der lokalen Zeit des Servers.
 // CURRENT_TIMESTAMP von SQLite wäre Weltzeit (UTC), also in der Schweiz 1 bis 2 Stunden zu früh.
 const JETZT = "datetime('now', 'localtime')";
+
+// Absenz mit Name der Person, Fach, Klasse und Dozierenden des Unterrichts.
+// Wird für die Liste und für eine einzelne Absenz gebraucht.
+const ABSENZ_MIT_ANGABEN = `
+  SELECT absenzen.*, benutzer.vorname, benutzer.nachname,
+         faecher.fach, unterricht.fach_id, klassen.klasse, unterricht.dozierende_id
+  FROM absenzen
+  JOIN benutzer   ON absenzen.student_id    = benutzer.id
+  JOIN unterricht ON absenzen.unterricht_id = unterricht.id
+  JOIN faecher    ON unterricht.fach_id     = faecher.id
+  JOIN klassen    ON unterricht.klasse_id   = klassen.id
+`;
+
+// Meldung, wenn es die Absenz nicht gibt (oder die Person sie nicht sehen darf)
+const MELDUNG_NICHT_GEFUNDEN = 'Diese Absenz gibt es nicht.';
 
 /**
  * Liefert die SQL-Bedingung, welche Absenzen eine Person sehen darf.
@@ -23,15 +43,35 @@ function sichtbarkeit(benutzer) {
   return { sql: '1 = 1', parameter: [] };
 }
 
+/**
+ * Lädt eine Absenz so, wie sie in der Tabelle steht (für die Antwort nach dem Speichern).
+ * @param {number} id - die ID der Absenz
+ * @returns {Object|undefined} die Absenz, oder undefined, wenn es sie nicht gibt
+ */
+function ladeAbsenz(id) {
+  return db.prepare('SELECT * FROM absenzen WHERE id = ?').get(id);
+}
+
+/**
+ * Antwortet auf einen Fehler beim Speichern einer Absenz: 409, wenn es für diese Person an
+ * diesem Tag in diesem Unterricht schon eine Absenz gibt, sonst 500.
+ * @param {import('express').Response} res - die Antwort
+ * @param {Error & {code?: string}} dbFehler - der Fehler aus der Datenbank
+ */
+function antworteAufSpeicherfehler(res, dbFehler) {
+  const istDoppelt = dbFehler.code === 'SQLITE_CONSTRAINT_UNIQUE';
+  res.status(istDoppelt ? 409 : 500).json({
+    fehler: istDoppelt
+      ? 'Für diese Person ist an diesem Tag in diesem Unterricht schon eine Absenz erfasst.'
+      : 'Die Absenz konnte nicht gespeichert werden.',
+  });
+}
+
 // GET /api/absenzen – Absenzen, die die angemeldete Person sehen darf, neueste zuerst
 router.get('/', (req, res) => {
   const filter = sichtbarkeit(req.benutzer);
   const absenzen = db.prepare(`
-    SELECT absenzen.*, benutzer.vorname, benutzer.nachname, faecher.fach, unterricht.fach_id
-    FROM absenzen
-    JOIN benutzer   ON absenzen.student_id    = benutzer.id
-    JOIN unterricht ON absenzen.unterricht_id = unterricht.id
-    JOIN faecher    ON unterricht.fach_id     = faecher.id
+    ${ABSENZ_MIT_ANGABEN}
     WHERE ${filter.sql}
     ORDER BY absenzen.datum DESC
   `).all(...filter.parameter);
@@ -44,21 +84,12 @@ router.get('/:id', (req, res) => {
   const filter = sichtbarkeit(req.benutzer);
 
   const absenz = Number.isInteger(id)
-  ? db.prepare(`
-      SELECT absenzen.*, benutzer.vorname, benutzer.nachname,
-             faecher.fach, unterricht.fach_id, klassen.klasse,
-             unterricht.dozierende_id
-      FROM absenzen
-      JOIN benutzer   ON absenzen.student_id    = benutzer.id
-      JOIN unterricht ON absenzen.unterricht_id = unterricht.id
-      JOIN faecher    ON unterricht.fach_id     = faecher.id
-      JOIN klassen    ON unterricht.klasse_id   = klassen.id
-      WHERE absenzen.id = ? AND ${filter.sql}
-    `).get(id, ...filter.parameter)
-  : undefined;
+    ? db.prepare(`${ABSENZ_MIT_ANGABEN} WHERE absenzen.id = ? AND ${filter.sql}`)
+      .get(id, ...filter.parameter)
+    : undefined;
 
   if (absenz === undefined) {
-    return res.status(404).json({ fehler: 'Diese Absenz gibt es nicht.' });
+    return res.status(404).json({ fehler: MELDUNG_NICHT_GEFUNDEN });
   }
 
   absenz.verlauf = db.prepare(`
@@ -70,93 +101,6 @@ router.get('/:id', (req, res) => {
 
   res.json(absenz);
 });
-
-/**
- * Liefert das heutige Datum des Servers im Format JJJJ-MM-TT (lokale Zeitzone).
- * @returns {string} z. B. "2026-12-07"
- */
-function heutigesDatum() {
-  const jetzt = new Date();
-  jetzt.setMinutes(jetzt.getMinutes() - jetzt.getTimezoneOffset());
-  return jetzt.toISOString().slice(0, 10);
-}
-
-/**
- * Prüft, ob ein Text ein echtes Datum im Format JJJJ-MM-TT ist (z. B. nicht der 30. Februar).
- * @param {unknown} datum - der Wert aus der Anfrage
- * @returns {boolean} true, wenn das Datum gültig ist
- */
-function istGueltigesDatum(datum) {
-  if (typeof datum !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(datum)) {
-    return false;
-  }
-  const zeitpunkt = new Date(`${datum}T00:00:00Z`);
-  return !Number.isNaN(zeitpunkt.getTime()) && zeitpunkt.toISOString().startsWith(datum);
-}
-
-/**
- * Prüft, ob ein Wert eine gültige ID ist (ganze Zahl ab 1).
- * @param {unknown} wert - der Wert aus der Anfrage
- * @returns {boolean} true, wenn der Wert eine gültige ID ist
- */
-function istGueltigeId(wert) {
-  return Number.isInteger(wert) && wert >= 1;
-}
-
-/**
- * Prüft einen freiwilligen Text wie den Grund: er darf fehlen, sonst muss er ein Text
- * mit höchstens MAX_TEXTLAENGE Zeichen sein.
- * @param {unknown} wert - der Wert aus der Anfrage
- * @returns {boolean} true, wenn der Wert in Ordnung ist
- */
-function istGueltigerFreitext(wert) {
-  if (wert === undefined || wert === null) {
-    return true;
-  }
-  return typeof wert === 'string' && wert.trim().length <= MAX_TEXTLAENGE;
-}
-
-/**
- * Entfernt Leerzeichen am Rand eines freiwilligen Textes. Ein leerer Text wird zu null.
- * @param {string|null|undefined} wert - der geprüfte Text
- * @returns {string|null} der bereinigte Text oder null
- */
-function bereinigeText(wert) {
-  const text = (wert ?? '').trim();
-  return text === '' ? null : text;
-}
-
-/**
- * Prüft die Eingaben für eine Absenz (gleiche Regeln wie frontend/src/js/validierung.js).
- * @param {Object} daten - der Body der Anfrage
- * @returns {{fehler: string, feld: string}|null} Fehlermeldung mit betroffenem Feld, oder null
- */
-function pruefeAbsenz(daten) {
-  const { studentId, unterrichtId, datum, lektionen, status, grund } = daten;
-
-  if (!istGueltigeId(studentId)) {
-    return { fehler: 'Bitte eine Person auswählen.', feld: 'studentId' };
-  }
-  if (!istGueltigeId(unterrichtId)) {
-    return { fehler: 'Bitte einen Unterricht auswählen.', feld: 'unterrichtId' };
-  }
-  if (!istGueltigesDatum(datum)) {
-    return { fehler: 'Bitte ein gültiges Datum eingeben.', feld: 'datum' };
-  }
-  if (!Number.isInteger(lektionen) || lektionen < LEKTIONEN.MIN || lektionen > LEKTIONEN.MAX) {
-    return { fehler: `Die Anzahl Lektionen muss zwischen ${LEKTIONEN.MIN} und ${LEKTIONEN.MAX} liegen.`, feld: 'lektionen' };
-  }
-  if (!(status in STARTSTATUS)) {
-    return { fehler: 'Eine neue Absenz kann nur gemeldet oder unentschuldigt sein.', feld: 'status' };
-  }
-  if (status === STATUS.GEMELDET && datum < heutigesDatum()) {
-    return { fehler: 'Im Voraus melden geht nur für heute oder ein späteres Datum.', feld: 'datum' };
-  }
-  if (!istGueltigerFreitext(grund)) {
-    return { fehler: `Der Grund muss ein Text mit höchstens ${MAX_TEXTLAENGE} Zeichen sein.`, feld: 'grund' };
-  }
-  return null;
-}
 
 /**
  * Prüft, ob die Person diese neue Absenz anlegen darf (Rolle, eigene Person, eigener Unterricht,
@@ -204,15 +148,15 @@ function pruefeNeueAbsenz(person, daten) {
  */
 const speichereNeueAbsenz = db.transaction((daten, rolle) => {
   const { studentId, unterrichtId, datum, lektionen, status, grund } = daten;
-  const result = db.prepare(`
+  const ergebnis = db.prepare(`
     INSERT INTO absenzen (student_id, unterricht_id, datum, lektionen, status, grund, erstellt_am)
     VALUES (?, ?, ?, ?, ?, ?, ${JETZT})
   `).run(studentId, unterrichtId, datum, lektionen, status, bereinigeText(grund));
 
   db.prepare(`INSERT INTO verlauf (absenz_id, status, rolle, zeitpunkt) VALUES (?, ?, ?, ${JETZT})`)
-    .run(result.lastInsertRowid, status, rolle);
+    .run(ergebnis.lastInsertRowid, status, rolle);
 
-  return result.lastInsertRowid;
+  return ergebnis.lastInsertRowid;
 });
 
 // POST /api/absenzen – neue Absenz erfassen oder melden
@@ -236,12 +180,9 @@ router.post('/', (req, res) => {
 
   try {
     const neueId = speichereNeueAbsenz(daten, person.rolle);
-    res.status(201).json(db.prepare('SELECT * FROM absenzen WHERE id = ?').get(neueId));
+    res.status(201).json(ladeAbsenz(neueId));
   } catch (dbFehler) {
-    if (dbFehler.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-      return res.status(409).json({ fehler: 'Für diese Person ist an diesem Tag in diesem Unterricht schon eine Absenz erfasst.' });
-    }
-    res.status(500).json({ fehler: 'Die Absenz konnte nicht gespeichert werden.' });
+    antworteAufSpeicherfehler(res, dbFehler);
   }
 });
 
@@ -264,48 +205,6 @@ function ladeAbsenzMitDozierende(idText) {
 }
 
 /**
- * Prüft die Begründung beim Entschuldigen: ein Text mit MIN_BEGRUENDUNG bis MAX_TEXTLAENGE Zeichen.
- * @param {unknown} begruendung - der Wert aus der Anfrage
- * @returns {{httpStatus: number, fehler: string, feld: string}|null} der Fehler oder null
- */
-function pruefeBegruendung(begruendung) {
-  const laenge = typeof begruendung === 'string' ? begruendung.trim().length : 0;
-  let fehler = null;
-
-  if (laenge < MIN_BEGRUENDUNG) {
-    fehler = `Die Begründung muss mindestens ${MIN_BEGRUENDUNG} Zeichen lang sein.`;
-  } else if (laenge > MAX_TEXTLAENGE) {
-    fehler = `Die Begründung darf höchstens ${MAX_TEXTLAENGE} Zeichen lang sein.`;
-  }
-  return fehler === null ? null : { httpStatus: 400, fehler, feld: 'begruendung' };
-}
-
-/**
- * Prüft einen Statuswechsel: erlaubter Übergang, richtige Rolle, eigene Absenz bzw. eigener
- * Unterricht und beim Entschuldigen eine Begründung mit passender Länge.
- * @param {Object} absenz - die Absenz mit dozierende_id
- * @param {{id: number, rolle: string}} person - die angemeldete Person
- * @param {string} neuerStatus - der gewünschte Status
- * @param {unknown} begruendung - die Begründung (nur beim Entschuldigen nötig)
- * @returns {{httpStatus: number, fehler: string, feld?: string}|null} der Fehler oder null
- */
-function pruefeStatuswechsel(absenz, person, neuerStatus, begruendung) {
-  const erlaubteRolle = UEBERGAENGE[absenz.status]?.[neuerStatus];
-  if (erlaubteRolle === undefined) {
-    return { httpStatus: 400, fehler: 'Dieser Statuswechsel ist nicht erlaubt.' };
-  }
-
-  const istBetroffen = person.rolle === ROLLE.STUDIERENDE
-    ? absenz.student_id === person.id
-    : absenz.dozierende_id === person.id;
-  if (person.rolle !== erlaubteRolle || !istBetroffen) {
-    return { httpStatus: 403, fehler: 'Du darfst diesen Statuswechsel nicht durchführen.' };
-  }
-
-  return neuerStatus === STATUS.EINGEREICHT ? pruefeBegruendung(begruendung) : null;
-}
-
-/**
  * Speichert den neuen Status und den Verlaufseintrag in einer Transaktion.
  * @param {number} id - die ID der Absenz
  * @param {string} neuerStatus - der neue Status
@@ -324,7 +223,7 @@ router.patch('/:id/status', (req, res) => {
   const { status: neuerStatus, begruendung } = req.body ?? {};
   const absenz = ladeAbsenzMitDozierende(req.params.id);
   if (absenz === undefined) {
-    return res.status(404).json({ fehler: 'Diese Absenz gibt es nicht.' });
+    return res.status(404).json({ fehler: MELDUNG_NICHT_GEFUNDEN });
   }
 
   const pruefFehler = pruefeStatuswechsel(absenz, req.benutzer, neuerStatus, begruendung);
@@ -336,7 +235,7 @@ router.patch('/:id/status', (req, res) => {
   const entschuldigung = neuerStatus === STATUS.EINGEREICHT ? begruendung.trim() : absenz.entschuldigung;
   try {
     speichereStatus(absenz.id, neuerStatus, entschuldigung, req.benutzer.rolle);
-    res.json(db.prepare('SELECT * FROM absenzen WHERE id = ?').get(absenz.id));
+    res.json(ladeAbsenz(absenz.id));
   } catch {
     res.status(500).json({ fehler: 'Der Status konnte nicht gespeichert werden.' });
   }
@@ -352,9 +251,9 @@ function ladeAenderbareAbsenz(idText, person) {
   const absenz = ladeAbsenzMitDozierende(idText);
 
   if (absenz === undefined) {
-    return { httpStatus: 404, fehler: 'Diese Absenz gibt es nicht.' };
+    return { httpStatus: 404, fehler: MELDUNG_NICHT_GEFUNDEN };
   }
-  if (person.rolle !== ROLLE.DOZIERENDE || absenz.dozierende_id !== person.id) {
+  if (!istZustaendig(absenz, person)) {
     return { httpStatus: 403, fehler: 'Nur die Dozierenden des Unterrichts dürfen das.' };
   }
   return { absenz };
@@ -389,12 +288,9 @@ router.put('/:id', (req, res) => {
   try {
     db.prepare('UPDATE absenzen SET datum = ?, lektionen = ?, grund = ? WHERE id = ?')
       .run(datum, lektionen, bereinigeText(grund), absenz.id);
-    res.json(db.prepare('SELECT * FROM absenzen WHERE id = ?').get(absenz.id));
+    res.json(ladeAbsenz(absenz.id));
   } catch (dbFehler) {
-    if (dbFehler.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-      return res.status(409).json({ fehler: 'Für diese Person ist an diesem Tag in diesem Unterricht schon eine Absenz erfasst.' });
-    }
-    res.status(500).json({ fehler: 'Die Absenz konnte nicht gespeichert werden.' });
+    antworteAufSpeicherfehler(res, dbFehler);
   }
 });
 

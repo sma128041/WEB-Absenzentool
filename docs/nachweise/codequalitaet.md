@@ -1,18 +1,18 @@
 # Codequalität
 
-Datum: 07.12.2026 · Stand: nach dem Aufräumen und dem Gesamttest · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im README
+Datum: 07.12.2026 · Stand: nach dem Aufräumen, dem Gesamttest und dem Umbau der Module für U5 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im README
 
 ## Ergebnis
 
 | Prüfung | Wie geprüft | Ergebnis |
 |---|---|---|
 | Verbotene Muster: `var`, `==` und `!=`, `innerHTML`, `onclick=` (alle `on…=`), `style=`, `!important` | Suche in allen `.js`-, `.html`- und `.css`-Dateien | ✅ 0 Treffer |
-| Funktionen höchstens 40 Zeilen (G4.4) | Skript zählt die Zeilen jeder Funktion | ✅ 97 Funktionen, die längste hat 36 Zeilen (PUT-Route in `backend/routes/absenzen.js`) |
-| JSDoc | Skript prüft den Kommentar vor jeder Funktion: Beschreibung, `@param` für jeden Parameter, `@returns` bei einem Rückgabewert | ✅ alle 70 benannten Funktionen (67 mit `function`, 3 als `const`), darunter alle 17 exportierten |
-| Statische Prüfung mit ESLint 10 | 20 JS-Dateien, Regeln siehe unten | ✅ 0 Probleme |
+| Funktionen höchstens 40 Zeilen (G4.4) | Skript zählt die Zeilen jeder Funktion | ✅ 112 Funktionen, die längste hat 33 Zeilen (PUT-Route in `backend/routes/absenzen.js`) |
+| JSDoc | Skript prüft den Kommentar vor jeder Funktion: Beschreibung, `@param` für jeden Parameter, `@returns` bei einem Rückgabewert | ✅ alle 82 benannten Funktionen (79 mit `function`, 3 als `const`), darunter alle 29 exportierten |
+| Statische Prüfung mit ESLint 10 | 23 JS-Dateien, Regeln siehe unten | ✅ 0 Probleme |
 | Fehlerbehandlung | Jedes Laden und Senden (11 Aufrufe von `ladeDaten` und `sendeDaten`) steht in `try`/`catch` und zeigt eine Meldung; getestet mit gestopptem Backend und blockierter Route | ✅ kein Absturz, Meldung sichtbar |
 | HTML | Skript: keine doppelten `id`, jedes Formularfeld hat ein `<label>`, alle `aria-describedby` und `aria-labelledby` zeigen auf vorhandene Elemente | ✅ 3 Seiten |
-| Konstanten | Status und Rollen stehen im JavaScript nur in den beiden `konstanten.js` | ✅ Ausnahmen: Tabellen und Testdaten in `db.js` |
+| Konstanten | Projektsuche nach den Statuswerten und Rollen in allen Dateien von `backend/` und `frontend/` | ✅ nur in den beiden `konstanten.js`, auch `db.js`, HTML und CSS benutzen die Konstanten, siehe [codearchitektur.md](codearchitektur.md) |
 | Dateien | Zeilenende am Schluss, keine Leerzeichen am Zeilenende | ✅ alle Quelldateien |
 
 ESLint-Regeln der Prüfung: `no-var`, `eqeqeq`, `prefer-const`, `no-unused-vars`, `no-undef`, `no-shadow`, `no-redeclare`, `no-unreachable`, `no-param-reassign`, `no-else-return`, `no-nested-ternary`, `curly`, `prefer-template`, `object-shorthand`, `max-lines-per-function` (40), `max-depth` (3), `complexity` (12) und ein Verbot von `innerHTML`. ESLint ist kein Teil des Projekts, es wurde nur für diese Kontrolle benutzt.
@@ -24,15 +24,17 @@ ESLint-Regeln der Prüfung: `no-var`, `eqeqeq`, `prefer-const`, `no-unused-vars`
 - `frontend/src/js/pages/detail.js`: Das Feld «Begründung» benutzt dieselben Funktionen für Feldfehler wie das Erfassen-Formular. Der Fehler verschwindet jetzt auch hier beim Tippen.
 - `backend/routes/benutzer.js`: Die erlaubten Rollen kommen aus `konstanten.js`.
 - JSDoc bei allen Funktionen ergänzt, die noch keines hatten.
+- Für U5 (Codearchitektur): Regeln in eigene Module ausgelagert (`prozess.js`, `validierung.js`), kopierte Stellen durch gemeinsame Funktionen ersetzt, Statuswerte auch in `db.js`, HTML und CSS nur noch über die Konstanten. Einzelheiten in [codearchitektur.md](codearchitektur.md).
 - Favicon ergänzt (vorher meldete die Konsole einen 404-Fehler für `favicon.ico`), Gruppenname im Footer eingetragen.
 - Falsche Kommentare korrigiert (`.gitignore`, `MIN_BEGRUENDUNG`), `package.json` mit Beschreibung und richtigem Einstiegspunkt.
 
-## Kontrolle nach dem Aufräumen und dem Gesamttest
+## Kontrolle nach dem Aufräumen, dem Gesamttest und dem Umbau für U5
 
-Nach den Änderungen wurden alle automatischen Tests wiederholt (Playwright in Chrome und direkte Anfragen ans Backend, nicht Teil des Repositories). Alle 178 Prüfungen sind bestanden:
+Nach den Änderungen wurden alle automatischen Tests wiederholt (Playwright in Chrome und direkte Anfragen ans Backend, nicht Teil des Repositories). Alle 240 Prüfungen sind bestanden:
 
 | Bereich | Prüfungen |
 |---|---|
+| Codearchitektur: Regeln aus `prozess.js` und `validierung.js`, Status-Filter, Badges, Kopfzeile, Knöpfe je Rolle und Status, siehe [codearchitektur.md](codearchitektur.md) | 62 |
 | Behobene Fehler aus dem Gesamttest (Uhrzeit, Leerzustand, Textlängen, JSON-Fehler, Detailseite), siehe [gesamttest.md](gesamttest.md) | 52 |
 | Gesamttest: ganzer Ablauf in allen Rollen | 33 |
 | Formular und Validierung (Frontend und Backend) | 27 |

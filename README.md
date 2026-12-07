@@ -212,6 +212,8 @@ WEB-Absenzentool/
 │   ├── server.js              Express-Server, bindet die Routen ein (Port 3000)
 │   ├── db.js                  Tabellen anlegen und Testdaten einfügen
 │   ├── konstanten.js          Status, Rollen, Übergänge, Grenzwerte
+│   ├── validierung.js         Eingaben prüfen: pruefeAbsenz, pruefeBegruendung
+│   ├── prozess.js             Regeln: pruefeStatuswechsel, istZustaendig
 │   ├── middleware/
 │   │   └── benutzer.js        ladeBenutzer: Person aus X-Benutzer-Id lesen
 │   ├── routes/
@@ -234,10 +236,11 @@ WEB-Absenzentool/
 │           ├── api.js         ladeDaten, sendeDaten (mit Header X-Benutzer-Id)
 │           ├── sitzung.js     angemeldete Person im sessionStorage
 │           ├── kopfzeile.js   Dropdown «Angemeldet als»
-│           ├── konstanten.js  Status, Rollen, Übergänge, Anzeigetexte
-│           ├── darstellung.js Tabelle, Kennzahlen, Leerzustand, Feldfehler
+│           ├── konstanten.js  Status, Rollen, Übergänge, Anzeigetexte, Meldungen
+│           ├── prozess.js     Regeln: darfErfassen, darfWechseln, darfBearbeiten
+│           ├── darstellung.js Dropdowns, Tabelle, Kennzahlen, Badges, Feldfehler
 │           ├── filter.js      filtereAbsenzen, sortiereAbsenzen, berechneKennzahlen
-│           ├── validierung.js pruefeAbsenzFormular
+│           ├── validierung.js pruefeAbsenzFormular, pruefeBegruendung
 │           └── pages/
 │               ├── uebersicht.js   Einstiegspunkt der Übersicht
 │               ├── erfassen.js     Einstiegspunkt Erfassen und Bearbeiten
@@ -247,6 +250,8 @@ WEB-Absenzentool/
     └── nachweise/             Nachweise (Screenshots, Prüfberichte)
 ```
 
+**Aufteilung im Code:** Datenzugriff (`api.js`, `sitzung.js`), Regeln (`prozess.js`, `validierung.js`, `filter.js`) und Darstellung (`darstellung.js`, `kopfzeile.js`) sind getrennte Module. Die drei Dateien in `pages/` verbinden sie. Statuswerte und Rollen stehen nur in den beiden `konstanten.js`. Die Einzelheiten stehen in [docs/nachweise/codearchitektur.md](docs/nachweise/codearchitektur.md).
+
 ## Aufgaben
 
 Die Arbeit ist in einer gemeinsamen To-do-Liste aufgeteilt. Die Tabelle zeigt, wer wofür zuständig ist.
@@ -255,7 +260,7 @@ Die Arbeit ist in einer gemeinsamen To-do-Liste aufgeteilt. Die Tabelle zeigt, w
 |---|---|---|---|
 | Backend | Server und Datenbank aufgesetzt, Tabellen, erste Routen (Fächer, Klassen, Benutzer, Unterricht, GET und POST `/api/absenzen`) | Konstanten, Middleware `ladeBenutzer`, Filter nach Rolle, `fach_id` in GET `/api/absenzen`, Routen GET `/:id`, PATCH `/status`, PUT und DELETE | Testdaten in `db.js`, Prüfungen mit `{ fehler, feld }`, Datum beim Melden prüfen |
 | Frontend | HTML- und CSS-Grundgerüst, `api.js`, Erfassen-Formular, Übersicht lädt die Liste | Konstanten, `sitzung.js`, Kopfzeile «Angemeldet als», Detailseite mit Aktionen und Verlauf, Erfassen je Rolle, Bearbeiten-Modus | `filter.js`, Übersicht mit Filter, Sortierung, Kennzahlen und Leerzustand, `validierung.js`, Feldfehler, Löschen-Knopf |
-| Qualität | – | – | Aufräumen (JSDoc, Funktionslänge, verbotene Muster), Gesamttest, Nachweise, Test von null |
+| Qualität | – | – | Aufräumen (JSDoc, Funktionslänge, verbotene Muster), Codearchitektur (Module, Konstanten, gemeinsame Funktionen), Gesamttest, Nachweise, Test von null |
 | Dokumentation | Installationsanleitung, Spezifikationen im Repository | Nachweisordner | README |
 
 Das Grundgerüst aus Oktober und November wurde über Sabris Konto `sma128041` committet. Seit Dezember committen Muza und Abu ihre Teile selbst.

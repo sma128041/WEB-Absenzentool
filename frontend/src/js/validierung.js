@@ -1,7 +1,7 @@
-// validierung.js – Prüft die Eingaben im Formular «Absenz erfassen», bevor sie ans Backend gehen.
-// Reine Funktionen ohne DOM. Das Backend prüft dasselbe noch einmal (routes/absenzen.js).
+// validierung.js – Validierung: prüft Eingaben, bevor sie ans Backend gehen.
+// Reine Funktionen ohne DOM. Das Backend prüft dasselbe noch einmal (backend/validierung.js).
 
-import { LEKTIONEN, STATUS } from './konstanten.js';
+import { LEKTIONEN, MIN_BEGRUENDUNG, STATUS } from './konstanten.js';
 
 /**
  * Liefert das heutige Datum in der lokalen Zeitzone im Format JJJJ-MM-TT.
@@ -27,6 +27,15 @@ function istGueltigesDatum(datum) {
 }
 
 /**
+ * Prüft, ob ein Wert eine gültige ID ist (ganze Zahl ab 1).
+ * @param {unknown} wert - zum Beispiel die ID aus der Adresse oder aus einem Dropdown
+ * @returns {boolean} true, wenn der Wert eine gültige ID ist
+ */
+export function istGueltigeId(wert) {
+  return Number.isInteger(wert) && wert >= 1;
+}
+
+/**
  * Prüft die Angaben einer Absenz. Die Schlüssel im Ergebnis heissen gleich wie die Felder
  * in der Antwort des Backends ({ fehler, feld }).
  * @param {Object} daten - die Werte aus dem Formular
@@ -34,17 +43,17 @@ function istGueltigesDatum(datum) {
  * @param {number} daten.unterrichtId - ID des Unterrichts (0, wenn nichts gewählt ist)
  * @param {string} daten.datum - Datum im Format JJJJ-MM-TT
  * @param {number} daten.lektionen - Anzahl Lektionen
- * @param {string} daten.status - 'gemeldet' oder 'unentschuldigt'
+ * @param {string} daten.status - der Startstatus aus STATUS (GEMELDET oder UNENTSCHULDIGT)
  * @param {string} [heute] - heutiges Datum, nur für Tests anders als heute
  * @returns {Object<string, string>} Fehlermeldung je Feld, leeres Objekt, wenn alles stimmt
  */
 export function pruefeAbsenzFormular(daten, heute = heutigesDatum()) {
   const fehler = {};
 
-  if (!Number.isInteger(daten.studentId) || daten.studentId < 1) {
+  if (!istGueltigeId(daten.studentId)) {
     fehler.studentId = 'Bitte eine Person auswählen.';
   }
-  if (!Number.isInteger(daten.unterrichtId) || daten.unterrichtId < 1) {
+  if (!istGueltigeId(daten.unterrichtId)) {
     fehler.unterrichtId = 'Bitte einen Unterricht auswählen.';
   }
   if (!istGueltigesDatum(daten.datum)) {
@@ -57,4 +66,15 @@ export function pruefeAbsenzFormular(daten, heute = heutigesDatum()) {
   }
 
   return fehler;
+}
+
+/**
+ * Prüft die Begründung beim Entschuldigen (gleiche Mindestlänge wie im Backend).
+ * @param {string} text - der eingegebene Text
+ * @returns {string|null} die Fehlermeldung, oder null, wenn die Begründung lang genug ist
+ */
+export function pruefeBegruendung(text) {
+  return text.trim().length < MIN_BEGRUENDUNG
+    ? `Bitte mindestens ${MIN_BEGRUENDUNG} Zeichen eingeben.`
+    : null;
 }

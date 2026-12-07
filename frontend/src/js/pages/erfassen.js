@@ -1,9 +1,11 @@
-// pages/erfassen.js – neue Absenz erfassen oder unentschuldigte Absenz bearbeiten
+// pages/erfassen.js – Einstiegspunkt der Seite «Absenz erfassen»: neue Absenz erfassen oder melden,
+// oder eine unentschuldigte Absenz bearbeiten.
 import { ladeDaten, sendeDaten } from '../api.js';
 import { fuelleDropdown, zeigeFeldFehler, entferneFeldFehler } from '../darstellung.js';
-import { pruefeAbsenzFormular } from '../validierung.js';
+import { istGueltigeId, pruefeAbsenzFormular } from '../validierung.js';
+import { darfErfassen, darfBearbeiten, istZustaendig } from '../prozess.js';
 import { initialisiereKopfzeile } from '../kopfzeile.js';
-import { ROLLE, STATUS, ERFASSUNGSSTATUS } from '../konstanten.js';
+import { ROLLE, STATUS, ERFASSUNGSSTATUS, MELDUNG } from '../konstanten.js';
 
 const formular = document.querySelector('#absence-form');
 const knopf = formular.querySelector('button[type="submit"]');
@@ -15,19 +17,36 @@ const bearbeitungsModus = parameterId !== null;
 const absenzId = Number(parameterId);
 const person = await initialisiereKopfzeile();
 
+// Statuswert zu jedem Auswahlfeld «Art der Absenz» (id im HTML). Die Werte stehen nur in den Konstanten.
+const ART_STATUS = {
+  'type-reported': STATUS.GEMELDET,
+  'type-unexcused': STATUS.UNENTSCHULDIGT,
+};
+for (const [feldId, status] of Object.entries(ART_STATUS)) {
+  document.getElementById(feldId).value = status;
+}
+
+/**
+ * Zeigt eine Fehlermeldung oben auf der Seite. Das Formular bleibt sichtbar.
+ * @param {string} text - die Meldung für die Person
+ */
+function zeigeMeldung(text) {
+  fehlerMeldung.textContent = text;
+  fehlerMeldung.hidden = false;
+}
+
 /**
  * Zeigt eine Fehlermeldung oben und blendet das Formular aus.
  * @param {string} text - die Meldung für die Person
  */
 function zeigeFehler(text) {
-  fehlerMeldung.textContent = text;
-  fehlerMeldung.hidden = false;
+  zeigeMeldung(text);
   formular.closest('.card').hidden = true;
 }
 
 /**
  * Zeigt nur die Art der Absenz, die die Rolle setzen darf, und wählt sie aus.
- * @param {string} statusWert - 'gemeldet' oder 'unentschuldigt'
+ * @param {string} statusWert - der Startstatus der Rolle aus ERFASSUNGSSTATUS
  */
 function zeigeNurArt(statusWert) {
   for (const radio of formular.querySelectorAll('input[name="type"]')) {
@@ -79,8 +98,7 @@ function pruefeUndMarkiere(daten) {
   const erstesFeld = Object.keys(fehler)[0];
   if (erstesFeld !== undefined) {
     document.getElementById(FELD_ID[erstesFeld]).focus();
-    fehlerMeldung.textContent = 'Bitte korrigiere die markierten Felder.';
-    fehlerMeldung.hidden = false;
+    zeigeMeldung('Bitte korrigiere die markierten Felder.');
   }
   return erstesFeld === undefined;
 }
@@ -118,8 +136,7 @@ async function sendeAbsenz(daten) {
     return;
   }
 
-  fehlerMeldung.textContent = antwort.daten.fehler;
-  fehlerMeldung.hidden = false;
+  zeigeMeldung(antwort.daten.fehler);
   if (FELD_ID[antwort.daten.feld] !== undefined) {
     zeigeFeldFehler(FELD_ID[antwort.daten.feld], antwort.daten.fehler);
   }
@@ -143,8 +160,7 @@ async function speichereAbsenz(event) {
   try {
     await sendeAbsenz(daten);
   } catch {
-    fehlerMeldung.textContent = 'Keine Verbindung zum Server. Bitte später erneut versuchen.';
-    fehlerMeldung.hidden = false;
+    zeigeMeldung(MELDUNG.KEINE_VERBINDUNG);
   } finally {
     knopf.disabled = false;
   }
@@ -155,7 +171,7 @@ async function speichereAbsenz(event) {
  * @returns {Promise<Object|null>} die Absenz, oder null (dann steht eine Meldung auf der Seite)
  */
 async function ladeAbsenzZumBearbeiten() {
-  if (!Number.isInteger(absenzId) || absenzId < 1) {
+  if (!istGueltigeId(absenzId)) {
     zeigeFehler('Die Absenz-ID in der Adresse ist ungültig.');
     return null;
   }
@@ -170,11 +186,11 @@ async function ladeAbsenzZumBearbeiten() {
     return null;
   }
 
-  if (person.rolle !== ROLLE.DOZIERENDE || absenz.dozierende_id !== person.id) {
+  if (!istZustaendig(absenz, person)) {
     zeigeFehler('Nur die zuständige Dozentin oder der zuständige Dozent darf diese Absenz bearbeiten.');
     return null;
   }
-  if (absenz.status !== STATUS.UNENTSCHULDIGT) {
+  if (!darfBearbeiten(absenz, person)) {
     zeigeFehler('Nur unentschuldigte Absenzen können bearbeitet werden.');
     return null;
   }
@@ -193,16 +209,15 @@ async function fuelleAuswahllisten() {
     fuelleDropdown(document.querySelector('#unterricht'), unterricht, 'name');
 
     if (person.rolle === ROLLE.STUDIERENDE) {
-      fuelleDropdown(studentDropdown, [person], 'fullname');
+      fuelleDropdown(studentDropdown, [person], 'vollerName');
       studentDropdown.value = String(person.id);
     } else {
       const studierende = await ladeDaten(`/api/benutzer?rolle=${ROLLE.STUDIERENDE}`);
-      fuelleDropdown(studentDropdown, studierende, 'fullname');
+      fuelleDropdown(studentDropdown, studierende, 'vollerName');
     }
   } catch (fehler) {
     console.warn(fehler);
-    fehlerMeldung.textContent = 'Personen und Unterricht konnten nicht geladen werden. Bitte lade die Seite neu.';
-    fehlerMeldung.hidden = false;
+    zeigeMeldung('Personen und Unterricht konnten nicht geladen werden. Bitte lade die Seite neu.');
     knopf.disabled = true;
   }
 }
@@ -253,8 +268,8 @@ async function starteFormular() {
 let absenzZumBearbeiten = null;
 
 if (person === null) {
-  zeigeFehler('Bitte wähle oben zuerst eine Person aus.');
-} else if (person.rolle === ROLLE.SCHULLEITUNG) {
+  zeigeFehler(MELDUNG.KEINE_PERSON);
+} else if (!darfErfassen(person)) {
   zeigeFehler('Die Schulleitung kann keine Absenzen erfassen oder bearbeiten.');
 } else {
   if (bearbeitungsModus) {

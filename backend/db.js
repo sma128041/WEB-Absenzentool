@@ -1,16 +1,30 @@
+// db.js – Datenbank: öffnet die SQLite-Datei, legt die Tabellen an und füllt eine leere
+// Datenbank mit Testdaten. Alle anderen Module holen sich die Verbindung von hier.
+
 import Database from 'better-sqlite3';
 import { resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';
+import { STATUS, ROLLE } from './konstanten.js';
 
 // Lege Pfad zum data Ordner fest und erstelle ihn, falls er nicht existiert
-const dataOrdner = resolve(import.meta.dirname, 'data');
-mkdirSync(dataOrdner, { recursive: true });
+const datenOrdner = resolve(import.meta.dirname, 'data');
+mkdirSync(datenOrdner, { recursive: true });
 
 // Erstelle die Datenbankverbindung und erstelle die Datenbankdatei, falls sie nicht existiert
-const db = new Database(resolve(dataOrdner, 'absenzen.db'));
+const db = new Database(resolve(datenOrdner, 'absenzen.db'));
 
 // Fremdschlüssel prüfen (bei SQLite standardmässig aus)
 db.pragma('foreign_keys = ON');
+
+/**
+ * Macht aus festen Werten eine Liste für SQL, zum Beispiel aus { A: 'a', B: 'b' } den Text 'a', 'b'.
+ * Nur für die Konstanten aus konstanten.js gedacht, nie für Eingaben von aussen.
+ * @param {Object<string, string>} werte - zum Beispiel STATUS oder ROLLE
+ * @returns {string} die Werte in Hochkommas, mit Komma getrennt
+ */
+function alsSqlListe(werte) {
+  return Object.values(werte).map((wert) => `'${wert}'`).join(', ');
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS faecher (
@@ -28,6 +42,7 @@ db.exec(`
 
 // Alle Personen in einer Tabelle, unterschieden durch die Rolle.
 // klasse_id ist nur bei Studierenden gesetzt, sonst NULL.
+// Die erlaubten Rollen und Status in den CHECK-Regeln kommen aus konstanten.js.
 db.exec(`
   CREATE TABLE IF NOT EXISTS benutzer (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -35,10 +50,10 @@ db.exec(`
     nachname      TEXT    NOT NULL,
     email         TEXT    NOT NULL UNIQUE,
     passwort_hash TEXT,
-    rolle         TEXT    NOT NULL CHECK (rolle IN ('studierende', 'dozierende', 'schulleitung')),
+    rolle         TEXT    NOT NULL CHECK (rolle IN (${alsSqlListe(ROLLE)})),
     klasse_id     INTEGER,
     FOREIGN KEY (klasse_id) REFERENCES klassen(id),
-    CHECK ((rolle = 'studierende') = (klasse_id IS NOT NULL))
+    CHECK ((rolle = '${ROLLE.STUDIERENDE}') = (klasse_id IS NOT NULL))
   )
 `);
 
@@ -63,7 +78,7 @@ db.exec(`
     unterricht_id  INTEGER NOT NULL,
     datum          TEXT    NOT NULL,
     lektionen      INTEGER NOT NULL CHECK (lektionen > 0),
-    status         TEXT    NOT NULL DEFAULT 'unentschuldigt' CHECK (status IN ('gemeldet', 'unentschuldigt', 'eingereicht', 'entschuldigt', 'abgelehnt')),
+    status         TEXT    NOT NULL DEFAULT '${STATUS.UNENTSCHULDIGT}' CHECK (status IN (${alsSqlListe(STATUS)})),
     grund          TEXT,
     entschuldigung TEXT,
     erstellt_am    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
@@ -101,13 +116,13 @@ const KLASSEN = ['25A', '25B', '25C'];
 
 // [id, vorname, nachname, rolle, klasse_id]
 const BENUTZER = [
-  [1, 'Lena', 'Meier', 'studierende', 1],
-  [2, 'Noah', 'Keller', 'studierende', 1],
-  [3, 'Mia', 'Schneider', 'studierende', 1],
-  [4, 'Luca', 'Brunner', 'studierende', 2],
-  [5, 'Anna', 'Weber', 'dozierende', null],
-  [6, 'Marco', 'Frei', 'dozierende', null],
-  [7, 'Sandra', 'Huber', 'schulleitung', null],
+  [1, 'Lena', 'Meier', ROLLE.STUDIERENDE, 1],
+  [2, 'Noah', 'Keller', ROLLE.STUDIERENDE, 1],
+  [3, 'Mia', 'Schneider', ROLLE.STUDIERENDE, 1],
+  [4, 'Luca', 'Brunner', ROLLE.STUDIERENDE, 2],
+  [5, 'Anna', 'Weber', ROLLE.DOZIERENDE, null],
+  [6, 'Marco', 'Frei', ROLLE.DOZIERENDE, null],
+  [7, 'Sandra', 'Huber', ROLLE.SCHULLEITUNG, null],
 ];
 
 // [id, fach_id, dozierende_id, klasse_id]
@@ -124,85 +139,85 @@ const UNTERRICHT = [
 const ABSENZEN = [
   {
     id: 1, student: 1, unterricht: 1, datum: '2026-11-03', lektionen: 2,
-    verlauf: [['unentschuldigt', 'dozierende', '2026-11-03 08:20:00']],
+    verlauf: [[STATUS.UNENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-11-03 08:20:00']],
   },
   {
     id: 2, student: 2, unterricht: 2, datum: '2026-11-05', lektionen: 3,
     entschuldigung: 'Ich hatte Fieber und war beim Arzt, das Zeugnis liegt bei.',
     verlauf: [
-      ['unentschuldigt', 'dozierende', '2026-11-05 10:05:00'],
-      ['eingereicht', 'studierende', '2026-11-06 19:40:00'],
+      [STATUS.UNENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-11-05 10:05:00'],
+      [STATUS.EINGEREICHT, ROLLE.STUDIERENDE, '2026-11-06 19:40:00'],
     ],
   },
   {
     id: 3, student: 3, unterricht: 3, datum: '2026-11-10', lektionen: 2,
     entschuldigung: 'Notfalltermin beim Zahnarzt, Bestätigung ist abgegeben.',
     verlauf: [
-      ['unentschuldigt', 'dozierende', '2026-11-10 13:15:00'],
-      ['eingereicht', 'studierende', '2026-11-10 20:10:00'],
-      ['entschuldigt', 'dozierende', '2026-11-12 07:55:00'],
+      [STATUS.UNENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-11-10 13:15:00'],
+      [STATUS.EINGEREICHT, ROLLE.STUDIERENDE, '2026-11-10 20:10:00'],
+      [STATUS.ENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-11-12 07:55:00'],
     ],
   },
   {
     id: 4, student: 4, unterricht: 4, datum: '2026-11-12', lektionen: 4,
     entschuldigung: 'Ich habe den Wecker nicht gehört.',
     verlauf: [
-      ['unentschuldigt', 'dozierende', '2026-11-12 08:30:00'],
-      ['eingereicht', 'studierende', '2026-11-13 12:00:00'],
-      ['abgelehnt', 'dozierende', '2026-11-16 09:10:00'],
+      [STATUS.UNENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-11-12 08:30:00'],
+      [STATUS.EINGEREICHT, ROLLE.STUDIERENDE, '2026-11-13 12:00:00'],
+      [STATUS.ABGELEHNT, ROLLE.DOZIERENDE, '2026-11-16 09:10:00'],
     ],
   },
   {
     id: 5, student: 1, unterricht: 3, datum: '2026-11-17', lektionen: 2,
     grund: 'Aushebung für den Militärdienst, Aufgebot liegt vor.',
     verlauf: [
-      ['gemeldet', 'studierende', '2026-11-10 18:30:00'],
-      ['entschuldigt', 'dozierende', '2026-11-11 08:00:00'],
+      [STATUS.GEMELDET, ROLLE.STUDIERENDE, '2026-11-10 18:30:00'],
+      [STATUS.ENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-11-11 08:00:00'],
     ],
   },
   {
     id: 6, student: 2, unterricht: 1, datum: '2026-11-19', lektionen: 1,
-    verlauf: [['unentschuldigt', 'dozierende', '2026-11-19 08:25:00']],
+    verlauf: [[STATUS.UNENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-11-19 08:25:00']],
   },
   {
     id: 7, student: 3, unterricht: 2, datum: '2026-11-24', lektionen: 2,
     entschuldigung: 'Familiärer Notfall, ich musste kurzfristig nach Hause.',
     verlauf: [
-      ['unentschuldigt', 'dozierende', '2026-11-24 10:10:00'],
-      ['eingereicht', 'studierende', '2026-11-25 17:45:00'],
+      [STATUS.UNENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-11-24 10:10:00'],
+      [STATUS.EINGEREICHT, ROLLE.STUDIERENDE, '2026-11-25 17:45:00'],
     ],
   },
   {
     id: 8, student: 4, unterricht: 5, datum: '2026-11-26', lektionen: 3,
     entschuldigung: 'Ich habe den Zug verpasst.',
     verlauf: [
-      ['unentschuldigt', 'dozierende', '2026-11-26 13:20:00'],
-      ['eingereicht', 'studierende', '2026-11-27 08:05:00'],
-      ['abgelehnt', 'dozierende', '2026-11-30 16:30:00'],
+      [STATUS.UNENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-11-26 13:20:00'],
+      [STATUS.EINGEREICHT, ROLLE.STUDIERENDE, '2026-11-27 08:05:00'],
+      [STATUS.ABGELEHNT, ROLLE.DOZIERENDE, '2026-11-30 16:30:00'],
     ],
   },
   {
     id: 9, student: 1, unterricht: 2, datum: '2026-12-01', lektionen: 2,
     entschuldigung: 'Ich lag mit Grippe im Bett, das Arztzeugnis ist abgegeben.',
     verlauf: [
-      ['unentschuldigt', 'dozierende', '2026-12-01 10:00:00'],
-      ['eingereicht', 'studierende', '2026-12-02 18:15:00'],
-      ['entschuldigt', 'dozierende', '2026-12-03 09:05:00'],
+      [STATUS.UNENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-12-01 10:00:00'],
+      [STATUS.EINGEREICHT, ROLLE.STUDIERENDE, '2026-12-02 18:15:00'],
+      [STATUS.ENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-12-03 09:05:00'],
     ],
   },
   {
     id: 10, student: 2, unterricht: 3, datum: '2026-12-02', lektionen: 4,
-    verlauf: [['unentschuldigt', 'dozierende', '2026-12-02 13:30:00']],
+    verlauf: [[STATUS.UNENTSCHULDIGT, ROLLE.DOZIERENDE, '2026-12-02 13:30:00']],
   },
   {
     id: 11, student: 3, unterricht: 1, datum: '2026-12-14', lektionen: 2,
     grund: 'Vorstellungsgespräch bei einer neuen Firma.',
-    verlauf: [['gemeldet', 'studierende', '2026-12-02 20:00:00']],
+    verlauf: [[STATUS.GEMELDET, ROLLE.STUDIERENDE, '2026-12-02 20:00:00']],
   },
   {
     id: 12, student: 4, unterricht: 4, datum: '2026-12-17', lektionen: 3,
     grund: 'Umzug der Familie, der Termin steht schon fest.',
-    verlauf: [['gemeldet', 'studierende', '2026-12-03 19:15:00']],
+    verlauf: [[STATUS.GEMELDET, ROLLE.STUDIERENDE, '2026-12-03 19:15:00']],
   },
 ];
 
@@ -274,7 +289,7 @@ const fuegeTestdatenEin = db.transaction(() => {
   fuegeAbsenzenEin();
 });
 
-const anzahlBenutzer = db.prepare('SELECT COUNT(*) AS count FROM benutzer').get().count;
+const anzahlBenutzer = db.prepare('SELECT COUNT(*) AS anzahl FROM benutzer').get().anzahl;
 if (anzahlBenutzer === 0) {
   fuegeTestdatenEin();
 }

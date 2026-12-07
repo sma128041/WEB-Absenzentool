@@ -1,8 +1,11 @@
-// pages/detail.js – Seite "Absenz-Details": zeigt eine Absenz mit Verlauf und bietet Aktionen an
+// pages/detail.js – Einstiegspunkt der Seite «Absenz-Details»: zeigt eine Absenz mit Verlauf und
+// bietet die Aktionen an, die laut prozess.js zu Status und Rolle passen.
 import { ladeDaten, sendeDaten } from '../api.js';
 import { initialisiereKopfzeile } from '../kopfzeile.js';
-import { formatiereDatum, zeigeFeldFehler, entferneFeldFehler } from '../darstellung.js';
-import { STATUS, STATUS_TEXT, ROLLE_TEXT, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG } from '../konstanten.js';
+import { formatiereDatum, zeigeStatusBadge, zeigeFeldFehler, entferneFeldFehler } from '../darstellung.js';
+import { darfWechseln, darfBearbeiten, istZustaendig } from '../prozess.js';
+import { istGueltigeId, pruefeBegruendung } from '../validierung.js';
+import { STATUS, STATUS_TEXT, ROLLE_TEXT, MELDUNG } from '../konstanten.js';
 
 const fehlerMeldung = document.querySelector('#error-message');
 const aktionsMeldung = document.querySelector('#action-message');
@@ -60,10 +63,7 @@ function zeigeAngaben(absenz) {
   document.querySelector('#detail-lessons').textContent = absenz.lektionen;
   document.querySelector('#detail-reason').textContent = absenz.grund ?? '–';
   document.querySelector('#detail-excuse').textContent = absenz.entschuldigung ?? '–';
-
-  const badge = document.querySelector('#detail-status');
-  badge.textContent = STATUS_TEXT[absenz.status];
-  badge.className = `badge badge--${absenz.status}`;
+  zeigeStatusBadge(document.querySelector('#detail-status'), absenz.status);
 }
 
 /**
@@ -93,17 +93,6 @@ function zeigeVerlauf(verlauf) {
 }
 
 /**
- * Prüft mit der Übergangstabelle, ob die Person die Absenz in den neuen Status setzen darf.
- * @param {Object} absenz - die Absenz mit ihrem aktuellen Status
- * @param {{rolle: string}|null} person - die angemeldete Person
- * @param {string} neuerStatus - der gewünschte Status
- * @returns {boolean} true, wenn die Aktion angeboten werden soll
- */
-function darfWechseln(absenz, person, neuerStatus) {
-  return person !== null && UEBERGAENGE[absenz.status]?.[neuerStatus] === person.rolle;
-}
-
-/**
  * Blendet die Aktionen ein, die zu Status und Rolle passen, und alle anderen aus.
  * @param {Object} absenz - die Absenz mit ihrem aktuellen Status
  * @param {{rolle: string}|null} person - die angemeldete Person
@@ -115,12 +104,8 @@ function zeigeAktionen(absenz, person) {
     : 'Entschuldigung akzeptieren';
   knopfAblehnen.hidden = !darfWechseln(absenz, person, STATUS.ABGELEHNT);
   // Löschen dürfen nur die Dozierenden des Unterrichts (wie im Backend)
-  const istEigenerUnterricht = person?.rolle === ROLLE.DOZIERENDE && absenz.dozierende_id === person.id;
-  knopfLoeschen.hidden = !istEigenerUnterricht;
-
-  const darfBearbeiten = istEigenerUnterricht && absenz.status === STATUS.UNENTSCHULDIGT;
-
-  knopfBearbeiten.hidden = !darfBearbeiten;
+  knopfLoeschen.hidden = !istZustaendig(absenz, person);
+  knopfBearbeiten.hidden = !darfBearbeiten(absenz, person);
   knopfBearbeiten.href = `/erfassen.html?id=${absenz.id}`;
 
   aktionenBereich.hidden = knopfAnnehmen.hidden && knopfAblehnen.hidden && knopfLoeschen.hidden && knopfBearbeiten.hidden;
@@ -177,7 +162,7 @@ async function aendereStatus(id, person, neuerStatus, begruendung) {
     zeigeAktionsmeldung('Der Status wurde geändert.', false);
     return true;
   } catch {
-    zeigeAktionsmeldung('Keine Verbindung zum Server. Bitte später erneut versuchen.', true);
+    zeigeAktionsmeldung(MELDUNG.KEINE_VERBINDUNG, true);
     return false;
   } finally {
     sperreAktionen(false);
@@ -204,7 +189,7 @@ async function loescheAbsenz(id) {
     }
     zeigeAktionsmeldung(daten.fehler, true);
   } catch {
-    zeigeAktionsmeldung('Keine Verbindung zum Server. Bitte später erneut versuchen.', true);
+    zeigeAktionsmeldung(MELDUNG.KEINE_VERBINDUNG, true);
   } finally {
     sperreAktionen(false);
   }
@@ -224,8 +209,9 @@ function verbindeAktionen(id, person) {
     event.preventDefault();
 
     const text = entschuldigungsText.value.trim();
-    if (text.length < MIN_BEGRUENDUNG) {
-      zeigeFeldFehler('excuse-text', `Bitte mindestens ${MIN_BEGRUENDUNG} Zeichen eingeben.`);
+    const fehlerText = pruefeBegruendung(text);
+    if (fehlerText !== null) {
+      zeigeFeldFehler('excuse-text', fehlerText);
       entschuldigungsText.focus();
       return;
     }
@@ -241,15 +227,16 @@ function verbindeAktionen(id, person) {
 const person = await initialisiereKopfzeile();
 
 // ID aus der Adresse lesen, z. B. detail.html?id=3
-const id = Number(new URLSearchParams(window.location.search).get('id'));
+const parameter = new URLSearchParams(window.location.search);
+const id = Number(parameter.get('id'));
 
-if (!Number.isInteger(id) || id < 1) {
+if (!istGueltigeId(id)) {
   zeigeFehler('Es wurde keine Absenz ausgewählt. Bitte öffne die Absenz über die Übersicht.');
 } else {
   try {
     await zeigeAbsenz(id, person);
 
-    if (new URLSearchParams(window.location.search).get('bearbeitet') === '1') {
+    if (parameter.get('bearbeitet') === '1') {
       zeigeAktionsmeldung('Änderungen gespeichert.', false);
     }
 
@@ -258,7 +245,7 @@ if (!Number.isInteger(id) || id < 1) {
     if (fehler.status === 404) {
       zeigeFehler('Diese Absenz gibt es nicht, oder du darfst sie nicht ansehen.');
     } else if (fehler.status === 401) {
-      zeigeFehler('Bitte wähle oben zuerst eine Person aus.');
+      zeigeFehler(MELDUNG.KEINE_PERSON);
     } else {
       zeigeFehler('Die Absenz konnte nicht geladen werden. Bitte lade die Seite neu.');
     }

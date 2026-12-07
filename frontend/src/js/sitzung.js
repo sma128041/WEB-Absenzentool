@@ -1,5 +1,5 @@
-// Merkt sich, welche Person gerade «angemeldet» ist (simuliert, ohne Login).
-// Die ID wird im sessionStorage gespeichert und bei jeder Anfrage als Header mitgeschickt.
+// sitzung.js – Zustand: merkt sich, welche Person gerade «angemeldet» ist (simuliert, ohne Login).
+// Die einzige Stelle mit sessionStorage. Die ID wird bei jeder Anfrage als Header mitgeschickt.
 
 const SCHLUESSEL = 'benutzerId';
 

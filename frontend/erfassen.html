@@ -44,15 +44,16 @@
       <h2 id="form-title">Angaben zur Absenz</h2>
 
       <form id="absence-form" class="form" novalidate>
+        <!-- Den Statuswert der beiden Arten setzt JavaScript aus den Konstanten (ART_STATUS in erfassen.js) -->
         <fieldset class="form__group">
           <legend>Art der Absenz</legend>
           <div class="radio-group">
             <div class="radio">
-              <input id="type-reported" type="radio" name="type" value="gemeldet" checked>
+              <input id="type-reported" type="radio" name="type" checked>
               <label for="type-reported">Im Voraus gemeldet (Studierende)</label>
             </div>
             <div class="radio">
-              <input id="type-unexcused" type="radio" name="type" value="unentschuldigt">
+              <input id="type-unexcused" type="radio" name="type">
               <label for="type-unexcused">Unentschuldigt erfasst (Dozierende)</label>
             </div>
           </div>

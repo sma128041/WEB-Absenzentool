@@ -10,8 +10,9 @@ Stand: 07.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [
 | Konsole nach vollständigem Prozessdurchlauf (G4.1) | ✅ keine Fehler, keine Warnungen | [nach dem Prozessdurchlauf](konsole-nach-prozessdurchlauf.png), dazu pro Seite: [Übersicht](konsole-uebersicht.png), [Erfassen](konsole-erfassen.png), [Details](konsole-detail.png) |
 | Barrierefreiheit (eigene Prüfung) | ✅ Kontrast überall mindestens 4.84 : 1, alle Felder mit Label | Prüfung unten |
 | Lighthouse-Bericht der Startseite (G5.1) | ✅ Performance 85, Accessibility, Best Practices und SEO je 100 | [Startseite](lighthouse-uebersicht.png), dazu [Erfassen](lighthouse-erfassen.png) und [Details](lighthouse-detail.png) |
-| Codequalität | ✅ keine verbotenen Muster, Funktionen höchstens 36 Zeilen, JSDoc überall | [codequalitaet.md](codequalitaet.md) |
-| Gesamttest in allen Rollen | ✅ 178 Prüfungen bestanden, 5 Fehler gefunden und behoben | [gesamttest.md](gesamttest.md) |
+| Codequalität | ✅ keine verbotenen Muster, Funktionen höchstens 33 Zeilen, JSDoc überall | [codequalitaet.md](codequalitaet.md) |
+| Codearchitektur (U5.1 bis U5.5) | ✅ 22 ES-Module mit klarer Aufgabe, Statuswerte nur in den Konstanten, gemeinsame Funktionen statt kopierter Stellen | [codearchitektur.md](codearchitektur.md) |
+| Gesamttest in allen Rollen | ✅ 5 Fehler gefunden und behoben; nach dem Umbau für U5 alle 240 automatischen Prüfungen bestanden | [gesamttest.md](gesamttest.md) |
 
 ## W3C
 
@@ -46,6 +47,8 @@ Alle drei Seiten wurden mit 375 px Breite geöffnet. Die Seite ist nie breiter a
 Gemessen mit Lighthouse 13.5.0 in den DevTools von Chrome 158. Einstellungen: Modus «Navigation», Gerät «Mobile» (Moto G Power, langsames 4G, CPU 4-fach gebremst). «Clear storage» war abgewählt, damit die gewählte Person angemeldet bleibt.
 
 Die Messung lief in der Testumgebung von Claude mit demselben Code wie Commit `9515bd4`: Die Seiten kamen von einem einfachen Dateiserver, das Backend lief mit den Testdaten. Accessibility, Best Practices und SEO hängen nur vom Code ab. Die Performance hängt auch vom Computer und vom Server ab und kann auf einem anderen Gerät etwas anders ausfallen.
+
+Nach dem Umbau der Module für U5 wurde noch einmal gemessen: Performance 86, 89 und 88, die anderen drei Werte weiter je 100. Die Screenshots zeigen die erste Messung.
 
 Der Abzug bei der Performance kommt von einem Messwert: Beim Laden verschiebt sich der Inhalt, sobald die Daten vom Backend ankommen (Cumulative Layout Shift 0.21 bis 0.28). Alle anderen Messwerte sind grün.
 

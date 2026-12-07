@@ -1,3 +1,5 @@
+// routes/benutzer.js – Adresse /api/benutzer: Personen für «Angemeldet als» und das Formular.
+
 import { Router } from 'express';
 import db from '../db.js';
 import { ROLLE } from '../konstanten.js';
@@ -10,31 +12,21 @@ const ERLAUBTE_ROLLEN = Object.values(ROLLE);
 router.get('/', (req, res) => {
   const { rolle } = req.query;
 
-  // Ohne Rolle: alle Benutzer
-  if (rolle === undefined) {
-    const benutzer = db
-      .prepare(`
-        SELECT id, vorname, nachname, vorname || ' ' || nachname AS fullname, rolle
-        FROM benutzer
-        ORDER BY nachname, vorname
-      `)
-      .all();
-    return res.json(benutzer);
-  }
-
-  // Mit Rolle: zuerst prüfen, dann filtern
-  if (!ERLAUBTE_ROLLEN.includes(rolle)) {
+  if (rolle !== undefined && !ERLAUBTE_ROLLEN.includes(rolle)) {
     return res.status(400).json({ fehler: 'Bitte eine gültige Rolle angeben.' });
   }
 
-  const benutzer = db
-    .prepare(`
-      SELECT id, vorname, nachname, vorname || ' ' || nachname AS fullname, rolle
-      FROM benutzer
-      WHERE rolle = ?
-      ORDER BY nachname, vorname
-    `)
-    .all(rolle);
+  // Ohne Rolle alle Personen, mit Rolle nur die Personen dieser Rolle
+  const filter = rolle === undefined
+    ? { sql: '1 = 1', parameter: [] }
+    : { sql: 'rolle = ?', parameter: [rolle] };
+
+  const benutzer = db.prepare(`
+    SELECT id, vorname, nachname, vorname || ' ' || nachname AS vollerName, rolle
+    FROM benutzer
+    WHERE ${filter.sql}
+    ORDER BY nachname, vorname
+  `).all(...filter.parameter);
 
   res.json(benutzer);
 });

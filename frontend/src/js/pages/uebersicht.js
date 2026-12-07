@@ -1,9 +1,18 @@
-// pages/uebersicht.js – Seite "Übersicht"
+// pages/uebersicht.js – Einstiegspunkt der Seite «Übersicht»: verbindet Laden (api.js),
+// Filtern und Rechnen (filter.js) und Anzeigen (darstellung.js).
 import { ladeDaten } from '../api.js';
 import { fuelleDropdown, zeigeAbsenzenListe, zeigeKennzahlen } from '../darstellung.js';
-import { filtereAbsenzen, sortiereAbsenzen, berechneKennzahlen } from '../filter.js';
+import { filtereAbsenzen, sortiereAbsenzen, berechneKennzahlen, STANDARD_SORTIERUNG } from '../filter.js';
 import { initialisiereKopfzeile } from '../kopfzeile.js';
+import { STATUS_TEXT } from '../konstanten.js';
 
+/** Füllt den Status-Filter aus den Konstanten, damit die Statuswerte nur an einer Stelle stehen. */
+function fuelleStatusFilter() {
+  const eintraege = Object.entries(STATUS_TEXT).map(([id, name]) => ({ id, name }));
+  fuelleDropdown(document.querySelector('#filter-status'), eintraege, 'name');
+}
+
+fuelleStatusFilter();
 await initialisiereKopfzeile();
 
 const ladeMeldung = document.querySelector('#status-message');
@@ -32,7 +41,7 @@ function leseFilter() {
     suche: felder.get('search') ?? '',
     fachId: felder.get('subject') ?? '',
     status: felder.get('status') ?? '',
-    sortierung: felder.get('sort') ?? 'date-desc',
+    sortierung: felder.get('sort') ?? STANDARD_SORTIERUNG,
   };
 }
 

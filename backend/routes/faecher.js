@@ -1,3 +1,5 @@
+// routes/faecher.js – Adresse /api/faecher: alle Fächer (Stammdaten).
+
 import { Router } from 'express';
 import db from '../db.js';
 

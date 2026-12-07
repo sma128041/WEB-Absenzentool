@@ -1,3 +1,5 @@
+// routes/klassen.js – Adresse /api/klassen: alle Klassen (Stammdaten).
+
 import { Router } from 'express';
 import db from '../db.js';
 

@@ -1,3 +1,5 @@
+// middleware/benutzer.js – findet heraus, wer die Anfrage schickt (simulierte Anmeldung ohne Passwort).
+
 import db from '../db.js';
 
 /**

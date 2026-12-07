@@ -19,6 +19,15 @@ export const STATUS_TEXT = {
   [STATUS.ABGELEHNT]: 'Abgelehnt',
 };
 
+/** CSS-Klasse für das farbige Badge zu jedem Status (die Farben stehen in css/style.css). */
+export const STATUS_KLASSE = {
+  [STATUS.GEMELDET]: 'badge--info',
+  [STATUS.UNENTSCHULDIGT]: 'badge--danger',
+  [STATUS.EINGEREICHT]: 'badge--warning',
+  [STATUS.ENTSCHULDIGT]: 'badge--success',
+  [STATUS.ABGELEHNT]: 'badge--neutral',
+};
+
 /** Rollen einer Person, genau so wie vom Backend geliefert. */
 export const ROLLE = {
   STUDIERENDE: 'studierende',
@@ -57,3 +66,9 @@ export const ERFASSUNGSSTATUS = {
 
 /** Erlaubte Anzahl Lektionen pro Absenz. Muss in Frontend und Backend gleich sein. */
 export const LEKTIONEN = { MIN: 1, MAX: 10 };
+
+/** Meldungen, die auf mehreren Seiten gleich lauten. */
+export const MELDUNG = {
+  KEINE_VERBINDUNG: 'Keine Verbindung zum Server. Bitte später erneut versuchen.',
+  KEINE_PERSON: 'Bitte wähle oben zuerst eine Person aus.',
+};

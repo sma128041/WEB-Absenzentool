@@ -1,13 +1,18 @@
+// kopfzeile.js – die Kopfzeile jeder Seite: Dropdown «Angemeldet als» und der Link «Absenz erfassen».
+// Holt die Personen über api.js, merkt sich die Auswahl über sitzung.js.
+
 import { ladeDaten } from './api.js';
+import { fuelleDropdown } from './darstellung.js';
 import { holeBenutzerId, setzeBenutzerId } from './sitzung.js';
-import { ROLLE, ROLLE_TEXT } from './konstanten.js';
+import { darfErfassen } from './prozess.js';
+import { ROLLE_TEXT } from './konstanten.js';
 
 /**
  * Blendet alle Links zur Seite «Absenz erfassen» aus, wenn die Rolle keine Absenzen erfassen darf.
  * @param {{rolle: string}|null} person - die angemeldete Person
  */
 function blendeErfassenAus(person) {
-  if (person?.rolle !== ROLLE.SCHULLEITUNG) {
+  if (person === null || darfErfassen(person)) {
     return;
   }
   for (const link of document.querySelectorAll('a[href="/erfassen.html"]')) {
@@ -18,7 +23,7 @@ function blendeErfassenAus(person) {
 /**
  * Füllt das Dropdown «Angemeldet als» mit allen Personen und merkt sich die Auswahl.
  * Beim Wechseln wird die Seite neu geladen, damit alles mit der neuen Person startet.
- * @returns {Promise<{id: number, rolle: string}|null>} die angemeldete Person oder null
+ * @returns {Promise<{id: number, rolle: string, vollerName: string}|null>} die angemeldete Person oder null
  */
 export async function initialisiereKopfzeile() {
   const auswahl = document.querySelector('#benutzer-select');
@@ -31,12 +36,11 @@ export async function initialisiereKopfzeile() {
   try {
     const personen = await ladeDaten('/api/benutzer');
 
-    for (const person of personen) {
-      const option = document.createElement('option');
-      option.value = String(person.id);
-      option.textContent = `${person.fullname} (${ROLLE_TEXT[person.rolle]})`;
-      auswahl.append(option);
-    }
+    const eintraege = personen.map((person) => ({
+      id: person.id,
+      name: `${person.vollerName} (${ROLLE_TEXT[person.rolle]})`,
+    }));
+    fuelleDropdown(auswahl, eintraege, 'name');
 
     auswahl.value = String(holeBenutzerId());
     angemeldet = personen.find((person) => person.id === holeBenutzerId()) ?? null;

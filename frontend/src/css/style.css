@@ -489,7 +489,7 @@ textarea[aria-invalid="true"] {
   color: var(--color-danger-text);
 }
 
-/* Status-Badges – Klassenname = Statuswert */
+/* Status-Badges – welche Farbe zu welchem Status gehört, steht in STATUS_KLASSE (js/konstanten.js) */
 .badge {
   display: inline-block;
   padding: var(--space-xs) var(--space-s);
@@ -499,27 +499,27 @@ textarea[aria-invalid="true"] {
   white-space: nowrap;
 }
 
-.badge--gemeldet {
+.badge--info {
   background-color: var(--color-info-bg);
   color: var(--color-info-text);
 }
 
-.badge--unentschuldigt {
+.badge--danger {
   background-color: var(--color-danger-bg);
   color: var(--color-danger-text);
 }
 
-.badge--eingereicht {
+.badge--warning {
   background-color: var(--color-warning-bg);
   color: var(--color-warning-text);
 }
 
-.badge--entschuldigt {
+.badge--success {
   background-color: var(--color-success-bg);
   color: var(--color-success-text);
 }
 
-.badge--abgelehnt {
+.badge--neutral {
   background-color: var(--color-neutral-bg);
   color: var(--color-neutral-text);
 }

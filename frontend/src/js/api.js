@@ -1,3 +1,6 @@
+// api.js – Datenzugriff: die einzige Stelle im Frontend, die mit fetch Anfragen ans Backend schickt.
+// Kein DOM. Jede Anfrage bekommt den Header X-Benutzer-Id mit der angemeldeten Person.
+
 import { holeBenutzerId } from './sitzung.js';
 
 /**
