@@ -118,70 +118,85 @@ function pruefeAbsenz(daten) {
   return null;
 }
 
+/**
+ * Prüft, ob die Person diese neue Absenz anlegen darf (Rolle, eigene Person, eigener Unterricht,
+ * passende Klasse). Die Eingaben müssen vorher mit pruefeAbsenz geprüft sein.
+ * @param {{id: number, rolle: string}} person - die angemeldete Person
+ * @param {Object} daten - der geprüfte Body der Anfrage
+ * @returns {{httpStatus: number, fehler: string}|null} der Fehler oder null, wenn alles passt
+ */
+function pruefeNeueAbsenz(person, daten) {
+  const { studentId, unterrichtId, status } = daten;
+
+  // Studierende melden, Dozierende erfassen (die Schulleitung darf beides nicht)
+  if (STARTSTATUS[status] !== person.rolle) {
+    return { httpStatus: 403, fehler: 'Mit deiner Rolle kannst du diesen Status nicht setzen.' };
+  }
+  if (person.rolle === ROLLE.STUDIERENDE && studentId !== person.id) {
+    return { httpStatus: 403, fehler: 'Du kannst nur für dich selbst eine Absenz melden.' };
+  }
+  if (person.rolle === ROLLE.DOZIERENDE) {
+    const eigener = db.prepare('SELECT id FROM unterricht WHERE id = ? AND dozierende_id = ?')
+      .get(unterrichtId, person.id);
+    if (eigener === undefined) {
+      return { httpStatus: 403, fehler: 'Du kannst nur in deinem eigenen Unterricht Absenzen erfassen.' };
+    }
+  }
+
+  // Ist die Person in der Klasse dieses Unterrichts?
+  const passt = db.prepare(`
+    SELECT benutzer.id FROM benutzer
+    JOIN unterricht ON unterricht.klasse_id = benutzer.klasse_id
+    WHERE benutzer.id = ? AND benutzer.rolle = ? AND unterricht.id = ?
+  `).get(studentId, ROLLE.STUDIERENDE, unterrichtId);
+
+  if (passt === undefined) {
+    return { httpStatus: 400, fehler: 'Diese Person besucht diesen Unterricht nicht.' };
+  }
+  return null;
+}
+
+/**
+ * Speichert eine neue Absenz und den ersten Verlaufseintrag in einer Transaktion.
+ * @param {Object} daten - der geprüfte Body der Anfrage
+ * @param {string} rolle - Rolle der Person, die die Absenz anlegt (für den Verlauf)
+ * @returns {number} die ID der neuen Absenz
+ */
+const speichereNeueAbsenz = db.transaction((daten, rolle) => {
+  const { studentId, unterrichtId, datum, lektionen, status, grund } = daten;
+  const result = db.prepare(`
+    INSERT INTO absenzen (student_id, unterricht_id, datum, lektionen, status, grund)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(studentId, unterrichtId, datum, lektionen, status, grund ?? null);
+
+  db.prepare('INSERT INTO verlauf (absenz_id, status, rolle) VALUES (?, ?, ?)')
+    .run(result.lastInsertRowid, status, rolle);
+
+  return result.lastInsertRowid;
+});
+
 // POST /api/absenzen – neue Absenz erfassen oder melden
 router.post('/', (req, res) => {
   const person = req.benutzer;
+  const daten = req.body ?? {};
 
-  // 1. Die Schulleitung darf keine Absenzen anlegen
   if (person.rolle === ROLLE.SCHULLEITUNG) {
     return res.status(403).json({ fehler: 'Die Schulleitung kann keine Absenzen erfassen.' });
   }
 
-  // 2. Eingaben prüfen
-  const pruefFehler = pruefeAbsenz(req.body ?? {});
+  const pruefFehler = pruefeAbsenz(daten);
   if (pruefFehler !== null) {
     return res.status(400).json(pruefFehler);
   }
 
-  const { studentId, unterrichtId, datum, lektionen, status, grund } = req.body;
-
-  // 3. Darf diese Rolle diesen Startstatus setzen? (Studierende melden, Dozierende erfassen)
-  if (STARTSTATUS[status] !== person.rolle) {
-    return res.status(403).json({ fehler: 'Mit deiner Rolle kannst du diesen Status nicht setzen.' });
+  const berechtigung = pruefeNeueAbsenz(person, daten);
+  if (berechtigung !== null) {
+    return res.status(berechtigung.httpStatus).json({ fehler: berechtigung.fehler });
   }
 
-  // 4. Studierende nur für sich selbst, Dozierende nur im eigenen Unterricht
-  if (person.rolle === ROLLE.STUDIERENDE && studentId !== person.id) {
-    return res.status(403).json({ fehler: 'Du kannst nur für dich selbst eine Absenz melden.' });
-  }
-  if (person.rolle === ROLLE.DOZIERENDE) {
-    const eigener = db.prepare(
-      'SELECT id FROM unterricht WHERE id = ? AND dozierende_id = ?'
-    ).get(unterrichtId, person.id);
-    if (eigener === undefined) {
-      return res.status(403).json({ fehler: 'Du kannst nur in deinem eigenen Unterricht Absenzen erfassen.' });
-    }
-  }
-
-  // 5. Prüfen, ob die Person in der Klasse dieses Unterrichts ist
-  const passt = db.prepare(`
-    SELECT benutzer.id FROM benutzer
-    JOIN unterricht ON unterricht.klasse_id = benutzer.klasse_id
-    WHERE benutzer.id = ? AND benutzer.rolle = 'studierende' AND unterricht.id = ?
-  `).get(studentId, unterrichtId);
-
-  if (passt === undefined) {
-    return res.status(400).json({ fehler: 'Diese Person besucht diesen Unterricht nicht.' });
-  }
-
-  // 6. Absenz und ersten Verlaufseintrag gemeinsam speichern
-  const speichern = db.transaction(() => {
-    const result = db.prepare(`
-      INSERT INTO absenzen (student_id, unterricht_id, datum, lektionen, status, grund)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(studentId, unterrichtId, datum, lektionen, status, grund ?? null);
-
-    db.prepare('INSERT INTO verlauf (absenz_id, status, rolle) VALUES (?, ?, ?)')
-      .run(result.lastInsertRowid, status, person.rolle);
-
-    return result.lastInsertRowid;
-  });
-
-  // 7. Ausführen, Fehler abfangen, neue Absenz zurückgeben
   try {
-    const neueId = speichern();
-    const neueAbsenz = db.prepare('SELECT * FROM absenzen WHERE id = ?').get(neueId);
-    res.status(201).json(neueAbsenz);
+    const neueId = speichereNeueAbsenz(daten, person.rolle);
+    res.status(201).json(db.prepare('SELECT * FROM absenzen WHERE id = ?').get(neueId));
   } catch (dbFehler) {
     if (dbFehler.code === 'SQLITE_CONSTRAINT_UNIQUE') {
       return res.status(409).json({ fehler: 'Für diese Person ist an diesem Tag in diesem Unterricht schon eine Absenz erfasst.' });
@@ -190,65 +205,90 @@ router.post('/', (req, res) => {
   }
 });
 
+/**
+ * Lädt eine Absenz mit der ID der Dozierenden ihres Unterrichts.
+ * @param {string} idText - die ID aus der Adresse
+ * @returns {Object|undefined} die Absenz, oder undefined, wenn es sie nicht gibt
+ */
+function ladeAbsenzMitDozierende(idText) {
+  const id = Number(idText);
+  if (!Number.isInteger(id)) {
+    return undefined;
+  }
+  return db.prepare(`
+    SELECT absenzen.*, unterricht.dozierende_id
+    FROM absenzen
+    JOIN unterricht ON absenzen.unterricht_id = unterricht.id
+    WHERE absenzen.id = ?
+  `).get(id);
+}
+
+/**
+ * Prüft einen Statuswechsel: erlaubter Übergang, richtige Rolle, eigene Absenz bzw. eigener
+ * Unterricht und beim Entschuldigen eine genügend lange Begründung.
+ * @param {Object} absenz - die Absenz mit dozierende_id
+ * @param {{id: number, rolle: string}} person - die angemeldete Person
+ * @param {string} neuerStatus - der gewünschte Status
+ * @param {unknown} begruendung - die Begründung (nur beim Entschuldigen nötig)
+ * @returns {{httpStatus: number, fehler: string, feld?: string}|null} der Fehler oder null
+ */
+function pruefeStatuswechsel(absenz, person, neuerStatus, begruendung) {
+  const erlaubteRolle = UEBERGAENGE[absenz.status]?.[neuerStatus];
+  if (erlaubteRolle === undefined) {
+    return { httpStatus: 400, fehler: 'Dieser Statuswechsel ist nicht erlaubt.' };
+  }
+
+  const istBetroffen = person.rolle === ROLLE.STUDIERENDE
+    ? absenz.student_id === person.id
+    : absenz.dozierende_id === person.id;
+  if (person.rolle !== erlaubteRolle || !istBetroffen) {
+    return { httpStatus: 403, fehler: 'Du darfst diesen Statuswechsel nicht durchführen.' };
+  }
+
+  const begruendungZuKurz = typeof begruendung !== 'string' || begruendung.trim().length < MIN_BEGRUENDUNG;
+  if (neuerStatus === STATUS.EINGEREICHT && begruendungZuKurz) {
+    return {
+      httpStatus: 400,
+      fehler: `Die Begründung muss mindestens ${MIN_BEGRUENDUNG} Zeichen lang sein.`,
+      feld: 'begruendung',
+    };
+  }
+  return null;
+}
+
+/**
+ * Speichert den neuen Status und den Verlaufseintrag in einer Transaktion.
+ * @param {number} id - die ID der Absenz
+ * @param {string} neuerStatus - der neue Status
+ * @param {string|null} entschuldigung - die (evtl. neue) Entschuldigung
+ * @param {string} rolle - Rolle der Person, die den Status ändert
+ */
+const speichereStatus = db.transaction((id, neuerStatus, entschuldigung, rolle) => {
+  db.prepare('UPDATE absenzen SET status = ?, entschuldigung = ? WHERE id = ?')
+    .run(neuerStatus, entschuldigung, id);
+  db.prepare('INSERT INTO verlauf (absenz_id, status, rolle) VALUES (?, ?, ?)')
+    .run(id, neuerStatus, rolle);
+});
+
 // PATCH /api/absenzen/:id/status – Status ändern (entschuldigen, beurteilen, bestätigen)
 router.patch('/:id/status', (req, res) => {
-  const id = Number(req.params.id);
   const { status: neuerStatus, begruendung } = req.body ?? {};
-
-  // 1. Absenz laden (mit der Dozierenden des Unterrichts)
-  const absenz = Number.isInteger(id)
-    ? db.prepare(`
-        SELECT absenzen.*, unterricht.dozierende_id
-        FROM absenzen
-        JOIN unterricht ON absenzen.unterricht_id = unterricht.id
-        WHERE absenzen.id = ?
-      `).get(id)
-    : undefined;
-
+  const absenz = ladeAbsenzMitDozierende(req.params.id);
   if (absenz === undefined) {
     return res.status(404).json({ fehler: 'Diese Absenz gibt es nicht.' });
   }
 
-  // 2. Ist der Übergang erlaubt?
-  const erlaubteRolle = UEBERGAENGE[absenz.status]?.[neuerStatus];
-  if (erlaubteRolle === undefined) {
-    return res.status(400).json({ fehler: 'Dieser Statuswechsel ist nicht erlaubt.' });
+  const pruefFehler = pruefeStatuswechsel(absenz, req.benutzer, neuerStatus, begruendung);
+  if (pruefFehler !== null) {
+    const { httpStatus, ...antwort } = pruefFehler;
+    return res.status(httpStatus).json(antwort);
   }
 
-  // 3. Darf diese Person das? (richtige Rolle und die eigene Absenz bzw. der eigene Unterricht)
-  const person = req.benutzer;
-  const istBetroffen = person.rolle === ROLLE.STUDIERENDE
-    ? absenz.student_id === person.id
-    : absenz.dozierende_id === person.id;
-
-  if (person.rolle !== erlaubteRolle || !istBetroffen) {
-    return res.status(403).json({ fehler: 'Du darfst diesen Statuswechsel nicht durchführen.' });
-  }
-
-  // 4. Beim Entschuldigen: Begründung prüfen
-  let neueEntschuldigung = absenz.entschuldigung;
-  if (neuerStatus === STATUS.EINGEREICHT) {
-    if (typeof begruendung !== 'string' || begruendung.trim().length < MIN_BEGRUENDUNG) {
-      return res.status(400).json({
-        fehler: `Die Begründung muss mindestens ${MIN_BEGRUENDUNG} Zeichen lang sein.`,
-        feld: 'begruendung',
-      });
-    }
-    neueEntschuldigung = begruendung.trim();
-  }
-
-  // 5. Status und Verlaufseintrag gemeinsam speichern
-  const speichern = db.transaction(() => {
-    db.prepare('UPDATE absenzen SET status = ?, entschuldigung = ? WHERE id = ?')
-      .run(neuerStatus, neueEntschuldigung, id);
-    db.prepare('INSERT INTO verlauf (absenz_id, status, rolle) VALUES (?, ?, ?)')
-      .run(id, neuerStatus, person.rolle);
-  });
-
+  const entschuldigung = neuerStatus === STATUS.EINGEREICHT ? begruendung.trim() : absenz.entschuldigung;
   try {
-    speichern();
-    res.json(db.prepare('SELECT * FROM absenzen WHERE id = ?').get(id));
-  } catch (dbFehler) {
+    speichereStatus(absenz.id, neuerStatus, entschuldigung, req.benutzer.rolle);
+    res.json(db.prepare('SELECT * FROM absenzen WHERE id = ?').get(absenz.id));
+  } catch {
     res.status(500).json({ fehler: 'Der Status konnte nicht gespeichert werden.' });
   }
 });
@@ -260,16 +300,7 @@ router.patch('/:id/status', (req, res) => {
  * @returns {{absenz?: Object, httpStatus?: number, fehler?: string}} die Absenz oder der Fehler
  */
 function ladeAenderbareAbsenz(idText, person) {
-  const id = Number(idText);
-
-  const absenz = Number.isInteger(id)
-    ? db.prepare(`
-        SELECT absenzen.*, unterricht.dozierende_id
-        FROM absenzen
-        JOIN unterricht ON absenzen.unterricht_id = unterricht.id
-        WHERE absenzen.id = ?
-      `).get(id)
-    : undefined;
+  const absenz = ladeAbsenzMitDozierende(idText);
 
   if (absenz === undefined) {
     return { httpStatus: 404, fehler: 'Diese Absenz gibt es nicht.' };
@@ -327,7 +358,7 @@ router.delete('/:id', (req, res) => {
   try {
     db.prepare('DELETE FROM absenzen WHERE id = ?').run(absenz.id);
     res.json({ geloescht: true, id: absenz.id });
-  } catch (dbFehler) {
+  } catch {
     res.status(500).json({ fehler: 'Die Absenz konnte nicht gelöscht werden.' });
   }
 });

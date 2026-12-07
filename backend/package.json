@@ -1,8 +1,8 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Backend des Absenzen-Tools: REST-API mit Express und SQLite",
+  "main": "server.js",
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js"

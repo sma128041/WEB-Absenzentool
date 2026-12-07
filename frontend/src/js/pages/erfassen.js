@@ -15,12 +15,20 @@ const bearbeitungsModus = parameterId !== null;
 const absenzId = Number(parameterId);
 const person = await initialisiereKopfzeile();
 
+/**
+ * Zeigt eine Fehlermeldung oben und blendet das Formular aus.
+ * @param {string} text - die Meldung für die Person
+ */
 function zeigeFehler(text) {
   fehlerMeldung.textContent = text;
   fehlerMeldung.hidden = false;
   formular.closest('.card').hidden = true;
 }
 
+/**
+ * Zeigt nur die Art der Absenz, die die Rolle setzen darf, und wählt sie aus.
+ * @param {string} statusWert - 'gemeldet' oder 'unentschuldigt'
+ */
 function zeigeNurArt(statusWert) {
   for (const radio of formular.querySelectorAll('input[name="type"]')) {
     const erlaubt = radio.value === statusWert;
@@ -29,6 +37,10 @@ function zeigeNurArt(statusWert) {
   }
 }
 
+/**
+ * Liest die Werte aus dem Formular und wandelt Zahlen um.
+ * @returns {Object} Daten im Format, das POST /api/absenzen erwartet
+ */
 function leseFormular() {
   const felder = new FormData(formular);
   return {
@@ -138,82 +150,117 @@ async function speichereAbsenz(event) {
   }
 }
 
-let absenzZumBearbeiten = null;
-let bereit = true;
-
-if (person === null || person.rolle === ROLLE.SCHULLEITUNG) {
-  zeigeFehler(person === null
-    ? 'Bitte wähle oben zuerst eine Person aus.'
-    : 'Die Schulleitung kann keine Absenzen erfassen oder bearbeiten.');
-  bereit = false;
-} else if (bearbeitungsModus) {
+/**
+ * Lädt beim Bearbeiten die Absenz und prüft, ob die Person sie bearbeiten darf.
+ * @returns {Promise<Object|null>} die Absenz, oder null (dann steht eine Meldung auf der Seite)
+ */
+async function ladeAbsenzZumBearbeiten() {
   if (!Number.isInteger(absenzId) || absenzId < 1) {
     zeigeFehler('Die Absenz-ID in der Adresse ist ungültig.');
-    bereit = false;
-  } else {
-    try {
-      absenzZumBearbeiten = await ladeDaten(`/api/absenzen/${absenzId}`);
-    } catch (fehler) {
-      zeigeFehler(fehler.status === 404
-        ? 'Diese Absenz gibt es nicht, oder du darfst sie nicht bearbeiten.'
-        : 'Die Absenz konnte nicht geladen werden.');
-      bereit = false;
-    }
+    return null;
+  }
 
-    if (bereit && (
-      person.rolle !== ROLLE.DOZIERENDE ||
-      absenzZumBearbeiten.dozierende_id !== person.id
-    )) {
-      zeigeFehler('Nur die zuständige Dozentin oder der zuständige Dozent darf diese Absenz bearbeiten.');
-      bereit = false;
-    } else if (bereit && absenzZumBearbeiten.status !== STATUS.UNENTSCHULDIGT) {
-      zeigeFehler('Nur unentschuldigte Absenzen können bearbeitet werden.');
-      bereit = false;
+  let absenz;
+  try {
+    absenz = await ladeDaten(`/api/absenzen/${absenzId}`);
+  } catch (fehler) {
+    zeigeFehler(fehler.status === 404
+      ? 'Diese Absenz gibt es nicht, oder du darfst sie nicht bearbeiten.'
+      : 'Die Absenz konnte nicht geladen werden.');
+    return null;
+  }
+
+  if (person.rolle !== ROLLE.DOZIERENDE || absenz.dozierende_id !== person.id) {
+    zeigeFehler('Nur die zuständige Dozentin oder der zuständige Dozent darf diese Absenz bearbeiten.');
+    return null;
+  }
+  if (absenz.status !== STATUS.UNENTSCHULDIGT) {
+    zeigeFehler('Nur unentschuldigte Absenzen können bearbeitet werden.');
+    return null;
+  }
+  return absenz;
+}
+
+/**
+ * Füllt die Dropdowns «Unterricht» und «Studierende/r». Studierende sehen nur sich selbst.
+ * Bei einem Ladefehler erscheint eine Meldung in #form-error und der Speichern-Knopf wird gesperrt.
+ */
+async function fuelleAuswahllisten() {
+  const studentDropdown = document.querySelector('#student');
+
+  try {
+    const unterricht = await ladeDaten('/api/unterricht');
+    fuelleDropdown(document.querySelector('#unterricht'), unterricht, 'name');
+
+    if (person.rolle === ROLLE.STUDIERENDE) {
+      fuelleDropdown(studentDropdown, [person], 'fullname');
+      studentDropdown.value = String(person.id);
+    } else {
+      const studierende = await ladeDaten(`/api/benutzer?rolle=${ROLLE.STUDIERENDE}`);
+      fuelleDropdown(studentDropdown, studierende, 'fullname');
     }
+  } catch (fehler) {
+    console.warn(fehler);
+    fehlerMeldung.textContent = 'Personen und Unterricht konnten nicht geladen werden. Bitte lade die Seite neu.';
+    fehlerMeldung.hidden = false;
+    knopf.disabled = true;
   }
 }
 
-if (bereit) {
+/**
+ * Stellt die Seite auf «Bearbeiten» um und füllt das Formular mit der geladenen Absenz.
+ * Person, Unterricht und Status bleiben beim Bearbeiten unverändert und sind darum gesperrt.
+ * @param {Object} absenz - die Absenz vom Backend
+ */
+function zeigeBearbeitungsModus(absenz) {
+  const studentDropdown = document.querySelector('#student');
+  const unterrichtDropdown = document.querySelector('#unterricht');
+
+  document.querySelector('h1').textContent = 'Absenz bearbeiten';
+  document.querySelector('#form-title').textContent = 'Angaben bearbeiten';
+  document.querySelector('.lead').textContent = 'Datum, Lektionen und Grund der unentschuldigten Absenz ändern.';
+
+  studentDropdown.value = String(absenz.student_id);
+  unterrichtDropdown.value = String(absenz.unterricht_id);
+  studentDropdown.disabled = true;
+  unterrichtDropdown.disabled = true;
+  formular.querySelector('fieldset').hidden = true;
+
+  document.querySelector('#date').value = absenz.datum;
+  document.querySelector('#lessons').value = absenz.lektionen;
+  document.querySelector('#reason').value = absenz.grund ?? '';
+
+  knopf.textContent = 'Änderungen speichern';
+  formular.querySelector('.form__actions a').href = `/detail.html?id=${absenzId}`;
+}
+
+/**
+ * Bereitet das Formular vor (Art der Absenz, Auswahllisten, evtl. Bearbeiten)
+ * und verbindet das Absenden mit speichereAbsenz.
+ */
+async function starteFormular() {
   if (!bearbeitungsModus) {
     zeigeNurArt(ERFASSUNGSSTATUS[person.rolle]);
   }
-
-  const unterricht = await ladeDaten('/api/unterricht');
-  fuelleDropdown(document.querySelector('#unterricht'), unterricht, 'name');
-
-  const studentDropdown = document.querySelector('#student');
-
-  if (person.rolle === ROLLE.STUDIERENDE) {
-    fuelleDropdown(studentDropdown, [person], 'fullname');
-    studentDropdown.value = String(person.id);
-  } else {
-    const studierende = await ladeDaten('/api/benutzer?rolle=studierende');
-    fuelleDropdown(studentDropdown, studierende, 'fullname');
-  }
-
+  await fuelleAuswahllisten();
   if (bearbeitungsModus) {
-    document.querySelector('h1').textContent = 'Absenz bearbeiten';
-    document.querySelector('#form-title').textContent = 'Angaben bearbeiten';
-    document.querySelector('.lead').textContent =
-      'Datum, Lektionen und Grund der unentschuldigten Absenz ändern.';
-
-    studentDropdown.value = String(absenzZumBearbeiten.student_id);
-    document.querySelector('#unterricht').value =
-      String(absenzZumBearbeiten.unterricht_id);
-
-    // Person, Unterricht und Status bleiben beim Bearbeiten unverändert.
-    studentDropdown.disabled = true;
-    document.querySelector('#unterricht').disabled = true;
-    formular.querySelector('fieldset').hidden = true;
-
-    document.querySelector('#date').value = absenzZumBearbeiten.datum;
-    document.querySelector('#lessons').value = absenzZumBearbeiten.lektionen;
-    document.querySelector('#reason').value = absenzZumBearbeiten.grund ?? '';
-
-    knopf.textContent = 'Änderungen speichern';
-    formular.querySelector('.form__actions a').href =
-      `/detail.html?id=${absenzId}`;
+    zeigeBearbeitungsModus(absenzZumBearbeiten);
   }
-
   formular.addEventListener('submit', speichereAbsenz);
+}
+
+// Start der Seite: erst prüfen, ob die Person die Seite benutzen darf, dann das Formular vorbereiten
+let absenzZumBearbeiten = null;
+
+if (person === null) {
+  zeigeFehler('Bitte wähle oben zuerst eine Person aus.');
+} else if (person.rolle === ROLLE.SCHULLEITUNG) {
+  zeigeFehler('Die Schulleitung kann keine Absenzen erfassen oder bearbeiten.');
+} else {
+  if (bearbeitungsModus) {
+    absenzZumBearbeiten = await ladeAbsenzZumBearbeiten();
+  }
+  if (!bearbeitungsModus || absenzZumBearbeiten !== null) {
+    await starteFormular();
+  }
 }

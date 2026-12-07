@@ -36,7 +36,7 @@ function leseFilter() {
   };
 }
 
-// Filtert und sortiert die geladenen Absenzen und zeigt Liste und Kennzahlen neu an
+/** Filtert und sortiert die geladenen Absenzen und zeigt Liste und Kennzahlen neu an. */
 function aktualisiereAnzeige() {
   const { sortierung, ...filter } = leseFilter();
   const passende = sortiereAbsenzen(filtereAbsenzen(alleAbsenzen, filter), sortierung);

@@ -1,8 +1,8 @@
 // pages/detail.js – Seite "Absenz-Details": zeigt eine Absenz mit Verlauf und bietet Aktionen an
 import { ladeDaten, sendeDaten } from '../api.js';
 import { initialisiereKopfzeile } from '../kopfzeile.js';
-import { formatiereDatum } from '../darstellung.js';
-import { STATUS, STATUS_TEXT, ROLLE_TEXT, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG,} from '../konstanten.js';
+import { formatiereDatum, zeigeFeldFehler, entferneFeldFehler } from '../darstellung.js';
+import { STATUS, STATUS_TEXT, ROLLE_TEXT, ROLLE, UEBERGAENGE, MIN_BEGRUENDUNG } from '../konstanten.js';
 
 const fehlerMeldung = document.querySelector('#error-message');
 const aktionsMeldung = document.querySelector('#action-message');
@@ -13,7 +13,6 @@ const knopfBearbeiten = document.querySelector('#btn-edit');
 const aktionenBereich = document.querySelector('.actions');
 const entschuldigungsFormular = document.querySelector('#excuse-form');
 const entschuldigungsText = document.querySelector('#excuse-text');
-const entschuldigungsFehler = document.querySelector('#excuse-error');
 
 /**
  * Zeigt eine Fehlermeldung und blendet die Inhalte der Seite aus.
@@ -223,12 +222,12 @@ function verbindeAktionen(id, person) {
     event.preventDefault();
 
     const text = entschuldigungsText.value.trim();
-    const zuKurz = text.length < MIN_BEGRUENDUNG;
-    entschuldigungsFehler.hidden = !zuKurz;
-    entschuldigungsText.setAttribute('aria-invalid', String(zuKurz));
-    if (zuKurz) {
+    if (text.length < MIN_BEGRUENDUNG) {
+      zeigeFeldFehler('excuse-text', `Bitte mindestens ${MIN_BEGRUENDUNG} Zeichen eingeben.`);
+      entschuldigungsText.focus();
       return;
     }
+    entferneFeldFehler('excuse-text');
 
     const ok = await aendereStatus(id, person, STATUS.EINGEREICHT, text);
     if (ok) {
@@ -248,9 +247,9 @@ if (!Number.isInteger(id) || id < 1) {
   try {
     await zeigeAbsenz(id, person);
 
-if (new URLSearchParams(window.location.search).get('bearbeitet') === '1') {
-  zeigeAktionsmeldung('Änderungen gespeichert.', false);
-}
+    if (new URLSearchParams(window.location.search).get('bearbeitet') === '1') {
+      zeigeAktionsmeldung('Änderungen gespeichert.', false);
+    }
 
     verbindeAktionen(id, person);
   } catch (fehler) {

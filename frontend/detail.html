@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Absenzen-Tool: Details, Entschuldigung und Verlauf einer Absenz">
   <title>Absenz-Details – Absenzen-Tool</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/src/css/style.css">
 </head>
 <body>
@@ -83,8 +84,8 @@
         <form id="excuse-form" class="form" novalidate>
           <div class="form-field">
             <label for="excuse-text">Begründung <span class="required" aria-hidden="true">*</span></label>
-            <textarea id="excuse-text" name="excuse" rows="4" minlength="10" maxlength="500" required aria-describedby="excuse-error"></textarea>
-            <p id="excuse-error" class="field-error" hidden>Bitte mindestens 10 Zeichen eingeben.</p>
+            <textarea id="excuse-text" name="excuse" rows="4" minlength="10" maxlength="500" required aria-describedby="excuse-text-error"></textarea>
+            <p id="excuse-text-error" class="field-error" hidden>Bitte mindestens 10 Zeichen eingeben.</p>
           </div>
           <div class="form__actions">
             <button type="submit" class="btn btn--primary">Entschuldigung senden</button>
@@ -102,7 +103,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>Absenzen-Tool · Projekt WEB I · Gruppe [Name]</p>
+    <p>Absenzen-Tool · Projekt WEB I · Gruppe Muza, Abu und Sabri</p>
   </footer>
   <!-- Einstiegspunkt für JavaScript dieser Seite (ES-Modul, wird von Vite gebündelt) -->
   <script type="module" src="/src/js/pages/detail.js"></script>

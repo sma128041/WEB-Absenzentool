@@ -23,7 +23,7 @@ export const STARTSTATUS = {
   [STATUS.UNENTSCHULDIGT]: ROLLE.DOZIERENDE,
 };
 
-/** Mindestlänge der Begründung beim Akzeptieren oder Ablehnen. */
+/** Mindestlänge der Begründung beim Entschuldigen (Unentschuldigt → Eingereicht). */
 export const MIN_BEGRUENDUNG = 10;
 
 /**

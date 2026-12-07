@@ -205,7 +205,7 @@ const ABSENZEN = [
   },
 ];
 
-// Fächer und Klassen einfügen
+/** Fügt die Fächer und Klassen ein. */
 function fuegeStammdatenEin() {
   const fachEinfuegen = db.prepare('INSERT INTO faecher (fach) VALUES (?)');
   for (const fach of FAECHER) {
@@ -218,7 +218,7 @@ function fuegeStammdatenEin() {
   }
 }
 
-// Personen einfügen, E-Mail wird aus dem Namen gebildet, kein Passwort
+/** Fügt die Personen ein. Die E-Mail wird aus dem Namen gebildet, ein Passwort gibt es nicht. */
 function fuegeBenutzerEin() {
   const benutzerEinfuegen = db.prepare(`
     INSERT INTO benutzer (id, vorname, nachname, email, passwort_hash, rolle, klasse_id)
@@ -230,7 +230,7 @@ function fuegeBenutzerEin() {
   }
 }
 
-// Unterricht einfügen
+/** Fügt den Unterricht ein (welche Dozierende welches Fach in welcher Klasse unterrichtet). */
 function fuegeUnterrichtEin() {
   const unterrichtEinfuegen = db.prepare(`
     INSERT INTO unterricht (id, fach_id, dozierende_id, klasse_id) VALUES (?, ?, ?, ?)
@@ -240,7 +240,7 @@ function fuegeUnterrichtEin() {
   }
 }
 
-// Absenzen mit ihrem Verlauf einfügen
+/** Fügt die Absenzen ein, jede mit ihrem Verlauf. Der Status ist der letzte Verlaufseintrag. */
 function fuegeAbsenzenEin() {
   const absenzEinfuegen = db.prepare(`
     INSERT INTO absenzen

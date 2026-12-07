@@ -27,7 +27,6 @@ export async function initialisiereKopfzeile() {
   }
 
   let angemeldet = null;
-  
 
   try {
     const personen = await ladeDaten('/api/benutzer');
@@ -44,7 +43,7 @@ export async function initialisiereKopfzeile() {
   } catch (fehler) {
     console.error('Personen konnten nicht geladen werden:', fehler);
   }
-  
+
   blendeErfassenAus(angemeldet);
 
   auswahl.addEventListener('change', () => {

@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import db from '../db.js';
+import { ROLLE } from '../konstanten.js';
 
 const router = Router();
-const ERLAUBTE_ROLLEN = ['studierende', 'dozierende', 'schulleitung'];
+const ERLAUBTE_ROLLEN = Object.values(ROLLE);
 
 // GET /api/benutzer            → alle Benutzer
 // GET /api/benutzer?rolle=...  → nur Benutzer dieser Rolle

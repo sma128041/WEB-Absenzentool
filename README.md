@@ -225,6 +225,7 @@ WEB-Absenzentool/
 │   ├── index.html             Übersicht mit Kennzahlen, Filter und Liste
 │   ├── erfassen.html          Absenz erfassen, melden oder bearbeiten
 │   ├── detail.html            Angaben, Aktionen und Verlauf einer Absenz
+│   ├── public/favicon.svg     Symbol im Browser-Tab
 │   └── src/
 │       ├── css/style.css      Gestaltung aller Seiten
 │       └── js/
