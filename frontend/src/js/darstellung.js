@@ -95,4 +95,35 @@ export function zeigeKennzahlen({ offen, unentschuldigt, lektionen }) {
   document.querySelector('#stat-open').textContent = offen;
   document.querySelector('#stat-unexcused').textContent = unentschuldigt;
   document.querySelector('#stat-lessons').textContent = lektionen;
-}
+}
+
+/**
+ * Entfernt die Fehlermarkierung eines Formularfeldes wieder.
+ * @param {string} feldId - id des Feldes, z. B. 'date'
+ */
+export function entferneFeldFehler(feldId) {
+  document.getElementById(feldId)?.removeAttribute('aria-invalid');
+  const meldung = document.getElementById(`${feldId}-error`);
+  if (meldung !== null) {
+    meldung.hidden = true;
+  }
+}
+
+/**
+ * Markiert ein Formularfeld als ungültig und zeigt den roten Fehlertext darunter an.
+ * Sobald im Feld getippt oder etwas ausgewählt wird, verschwindet der Fehler wieder.
+ * @param {string} feldId - id des Feldes, z. B. 'date'; der Text steht in #date-error
+ * @param {string} text - die Fehlermeldung
+ */
+export function zeigeFeldFehler(feldId, text) {
+  const feld = document.getElementById(feldId);
+  const meldung = document.getElementById(`${feldId}-error`);
+  if (feld === null || meldung === null) {
+    return;
+  }
+
+  feld.setAttribute('aria-invalid', 'true');
+  meldung.textContent = text;
+  meldung.hidden = false;
+  feld.addEventListener('input', () => entferneFeldFehler(feldId), { once: true });
+}

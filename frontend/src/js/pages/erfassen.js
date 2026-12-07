@@ -1,6 +1,7 @@
 // pages/erfassen.js – neue Absenz erfassen oder unentschuldigte Absenz bearbeiten
 import { ladeDaten, sendeDaten } from '../api.js';
-import { fuelleDropdown } from '../darstellung.js';
+import { fuelleDropdown, zeigeFeldFehler, entferneFeldFehler } from '../darstellung.js';
+import { pruefeAbsenzFormular } from '../validierung.js';
 import { initialisiereKopfzeile } from '../kopfzeile.js';
 import { ROLLE, STATUS, ERFASSUNGSSTATUS } from '../konstanten.js';
 
@@ -38,6 +39,103 @@ function leseFormular() {
     status: felder.get('type'),
     grund: felder.get('reason').trim() || null,
   };
+}
+
+// Welches Formularfeld (id im HTML) zu welchem Feldnamen aus Prüfung und Backend gehört
+const FELD_ID = {
+  studentId: 'student',
+  unterrichtId: 'unterricht',
+  datum: 'date',
+  lektionen: 'lessons',
+};
+
+/**
+ * Prüft das Formular, markiert fehlerhafte Felder und setzt den Fokus auf das erste.
+ * @param {Object} daten - Werte aus leseFormular()
+ * @returns {boolean} true, wenn alles stimmt
+ */
+function pruefeUndMarkiere(daten) {
+  for (const feldId of Object.values(FELD_ID)) {
+    entferneFeldFehler(feldId);
+  }
+
+  const fehler = pruefeAbsenzFormular(daten);
+  for (const [feld, text] of Object.entries(fehler)) {
+    zeigeFeldFehler(FELD_ID[feld], text);
+  }
+
+  const erstesFeld = Object.keys(fehler)[0];
+  if (erstesFeld !== undefined) {
+    document.getElementById(FELD_ID[erstesFeld]).focus();
+    fehlerMeldung.textContent = 'Bitte korrigiere die markierten Felder.';
+    fehlerMeldung.hidden = false;
+  }
+  return erstesFeld === undefined;
+}
+
+/**
+ * Liest das Formular. Beim Bearbeiten kommen Person, Unterricht und Status aus der
+ * geladenen Absenz, weil diese Felder dann gesperrt sind.
+ * @returns {Object} die Daten für Prüfung und Backend
+ */
+function leseDaten() {
+  const daten = leseFormular();
+  if (bearbeitungsModus) {
+    daten.studentId = absenzZumBearbeiten.student_id;
+    daten.unterrichtId = absenzZumBearbeiten.unterricht_id;
+    daten.status = absenzZumBearbeiten.status;
+  }
+  return daten;
+}
+
+/**
+ * Schickt die Daten ans Backend (POST beim Erfassen, PUT beim Bearbeiten) und leitet weiter.
+ * Meldet das Backend ein Feld, wird dieses Feld markiert.
+ * @param {Object} daten - geprüfte Daten aus leseDaten()
+ */
+async function sendeAbsenz(daten) {
+  const antwort = bearbeitungsModus
+    ? await sendeDaten(`/api/absenzen/${absenzId}`,
+      { datum: daten.datum, lektionen: daten.lektionen, grund: daten.grund }, 'PUT')
+    : await sendeDaten('/api/absenzen', daten);
+
+  if (antwort.ok) {
+    window.location.href = bearbeitungsModus
+      ? `/detail.html?id=${absenzId}&bearbeitet=1`
+      : '/?gespeichert=1';
+    return;
+  }
+
+  fehlerMeldung.textContent = antwort.daten.fehler;
+  fehlerMeldung.hidden = false;
+  if (FELD_ID[antwort.daten.feld] !== undefined) {
+    zeigeFeldFehler(FELD_ID[antwort.daten.feld], antwort.daten.fehler);
+  }
+}
+
+/**
+ * Wird beim Absenden aufgerufen: prüfen, dann speichern. Der Knopf ist solange gesperrt.
+ * @param {SubmitEvent} event - das submit-Ereignis des Formulars
+ */
+async function speichereAbsenz(event) {
+  event.preventDefault();
+  erfolgMeldung.hidden = true;
+  fehlerMeldung.hidden = true;
+
+  const daten = leseDaten();
+  if (!pruefeUndMarkiere(daten)) {
+    return;
+  }
+
+  knopf.disabled = true;
+  try {
+    await sendeAbsenz(daten);
+  } catch {
+    fehlerMeldung.textContent = 'Keine Verbindung zum Server. Bitte später erneut versuchen.';
+    fehlerMeldung.hidden = false;
+  } finally {
+    knopf.disabled = false;
+  }
 }
 
 let absenzZumBearbeiten = null;
@@ -117,42 +215,5 @@ if (bereit) {
       `/detail.html?id=${absenzId}`;
   }
 
-  formular.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    knopf.disabled = true;
-    erfolgMeldung.hidden = true;
-    fehlerMeldung.hidden = true;
-
-    const formularDaten = leseFormular();
-    const url = bearbeitungsModus
-      ? `/api/absenzen/${absenzId}`
-      : '/api/absenzen';
-    const methode = bearbeitungsModus ? 'PUT' : 'POST';
-    const daten = bearbeitungsModus
-      ? {
-          datum: formularDaten.datum,
-          lektionen: formularDaten.lektionen,
-          grund: formularDaten.grund,
-        }
-      : formularDaten;
-
-    try {
-      const antwort = await sendeDaten(url, daten, methode);
-
-      if (antwort.ok) {
-        window.location.href = bearbeitungsModus
-          ? `/detail.html?id=${absenzId}&bearbeitet=1`
-          : '/?gespeichert=1';
-      } else {
-        fehlerMeldung.textContent = antwort.daten.fehler;
-        fehlerMeldung.hidden = false;
-      }
-    } catch {
-      fehlerMeldung.textContent =
-        'Keine Verbindung zum Server. Bitte später erneut versuchen.';
-      fehlerMeldung.hidden = false;
-    } finally {
-      knopf.disabled = false;
-    }
-  });
+  formular.addEventListener('submit', speichereAbsenz);
 }
