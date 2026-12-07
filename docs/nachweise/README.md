@@ -4,12 +4,12 @@ Stand: 07.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [
 
 | Nachweis | Ergebnis | Beleg |
 |---|---|---|
-| HTML gültig (W3C Nu Html Checker) | ✅ 3 Seiten, 0 Fehler, 0 Warnungen | [index.html](w3c-html-index.png), [erfassen.html](w3c-html-erfassen.png), [detail.html](w3c-html-detail.png) |
+| HTML gültig, W3C-Validator pro Seite (G1.1) | ✅ 3 Seiten, 0 Fehler, 0 Warnungen | [index.html](w3c-html-index.png), [erfassen.html](w3c-html-erfassen.png), [detail.html](w3c-html-detail.png) |
 | CSS gültig (W3C CSS-Validator, CSS Level 3 + SVG) | ✅ 0 Fehler, 4 Warnungen (siehe unten) | [style.css](w3c-css.png) |
-| Ansicht 375 px | ✅ 3 Seiten ohne horizontales Scrollen | [Übersicht](375px-uebersicht.png), [Erfassen](375px-erfassen-mit-feldfehlern.png), [Details](375px-detail.png) |
-| Browser-Konsole | ✅ keine Fehler und Warnungen im normalen Betrieb | [Übersicht](konsole-uebersicht.png), [Erfassen](konsole-erfassen.png), [Details](konsole-detail.png) |
+| Jede Seite bei 375 px (G3.2, G3.4, G3.5) | ✅ 3 Seiten ohne horizontales Scrollen | [Übersicht](375px-uebersicht.png), [Erfassen](375px-erfassen-mit-feldfehlern.png), [Details](375px-detail.png) |
+| Konsole nach vollständigem Prozessdurchlauf (G4.1) | ✅ keine Fehler, keine Warnungen | [nach dem Prozessdurchlauf](konsole-nach-prozessdurchlauf.png), dazu pro Seite: [Übersicht](konsole-uebersicht.png), [Erfassen](konsole-erfassen.png), [Details](konsole-detail.png) |
 | Barrierefreiheit (eigene Prüfung) | ✅ Kontrast überall mindestens 4.84 : 1, alle Felder mit Label | Prüfung unten |
-| Lighthouse ≥ 80 | ✅ Performance 85 bis 89, Accessibility, Best Practices und SEO je 100 | [Übersicht](lighthouse-uebersicht.png), [Erfassen](lighthouse-erfassen.png), [Details](lighthouse-detail.png) |
+| Lighthouse-Bericht der Startseite (G5.1) | ✅ Performance 85, Accessibility, Best Practices und SEO je 100 | [Startseite](lighthouse-uebersicht.png), dazu [Erfassen](lighthouse-erfassen.png) und [Details](lighthouse-detail.png) |
 | Codequalität | ✅ keine verbotenen Muster, Funktionen höchstens 36 Zeilen, JSDoc überall | [codequalitaet.md](codequalitaet.md) |
 | Gesamttest in allen Rollen | ✅ 178 Prüfungen bestanden, 5 Fehler gefunden und behoben | [gesamttest.md](gesamttest.md) |
 
@@ -39,7 +39,7 @@ Alle drei Seiten wurden mit 375 px Breite geöffnet. Die Seite ist nie breiter a
 
 | Seite | Angemeldet als | Performance | Accessibility | Best Practices | SEO |
 |---|---|---|---|---|---|
-| Übersicht `/` | Sandra Huber (Schulleitung) | 85 | 100 | 100 | 100 |
+| Übersicht `/` (Startseite) | Sandra Huber (Schulleitung) | 85 | 100 | 100 | 100 |
 | Erfassen `/erfassen.html` | Anna Weber (Dozierende) | 89 | 100 | 100 | 100 |
 | Details `/detail.html?id=2` | Marco Frei (Dozierende) | 88 | 100 | 100 | 100 |
 
@@ -53,7 +53,17 @@ So lässt sich die Messung wiederholen: Seite in Chrome öffnen, F12 drücken, R
 
 ## Browser-Konsole
 
-Die Screenshots zeigen links die Seite und rechts die Konsole der Chrome-DevTools, direkt nach dem Neuladen: keine Meldungen, «No issues».
+**Nach vollständigem Prozessdurchlauf (G4.1):** Die Konsole der Chrome-DevTools war die ganze Zeit offen, mit «Preserve log», damit sie beim Seitenwechsel nicht geleert wird. Dann wurde der ganze Prozess über die Oberfläche durchgespielt:
+
+1. Lena Meier meldet eine Absenz im Voraus, Anna Weber bestätigt sie.
+2. Anna Weber erfasst Noah Keller und ändert die Lektionen (Bearbeiten).
+3. Noah Keller reicht eine Entschuldigung ein, Anna Weber akzeptiert sie. Der Verlauf hat drei Einträge.
+4. Anna Weber erfasst eine weitere Absenz und löscht sie wieder.
+5. Filtern, Sortieren und Zurücksetzen in der Übersicht, zum Schluss die Ansicht der Schulleitung.
+
+Der [Screenshot](konsole-nach-prozessdurchlauf.png) zeigt die Konsole danach: 15 Einträge «Navigated to …» für die besuchten Seiten, keine Fehler, keine Warnungen, «No issues».
+
+**Pro Seite:** Die drei weiteren Screenshots zeigen links die Seite und rechts die Konsole, direkt nach dem Neuladen: keine Meldungen, «No issues».
 
 Ein automatischer Test (Playwright in Chrome) hat 16 Zustände der drei Seiten in zwei Bildschirmgrössen geöffnet und die Konsole mitgelesen, zum Beispiel die Übersicht in jeder Rolle, das Formular mit Feldfehlern und die Detailseite in jedem Status. Ergebnis: keine Fehler und keine Warnungen.
 
