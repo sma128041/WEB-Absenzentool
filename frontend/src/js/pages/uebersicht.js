@@ -4,7 +4,8 @@ import { ladeDaten } from '../api.js';
 import { fuelleDropdown, zeigeAbsenzenListe, zeigeKennzahlen, zeigeTrefferzahl } from '../darstellung.js';
 import { filtereAbsenzen, sortiereAbsenzen, berechneKennzahlen, STANDARD_SORTIERUNG } from '../filter.js';
 import { initialisiereKopfzeile } from '../kopfzeile.js';
-import { STATUS_TEXT } from '../konstanten.js';
+import { nimmHinweis } from '../sitzung.js';
+import { STATUS_TEXT, HINWEIS } from '../konstanten.js';
 
 /** Füllt den Status-Filter aus den Konstanten, damit die Statuswerte nur an einer Stelle stehen. */
 function fuelleStatusFilter() {
@@ -22,14 +23,10 @@ const filterFormular = document.querySelector('#filter-form');
 // Alle Absenzen werden einmal geladen und danach nur noch im Browser gefiltert und sortiert
 let alleAbsenzen = [];
 
-// Erfolgsmeldung zeigen, wenn wir von "Absenz erfassen" oder vom Löschen kommen
-const parameter = new URLSearchParams(window.location.search);
-if (parameter.get('gespeichert') === '1') {
-  document.querySelector('#saved-message').hidden = false;
-}
-if (parameter.get('geloescht') === '1') {
-  document.querySelector('#deleted-message').hidden = false;
-}
+// Erfolgsmeldung zeigen, wenn wir von «Absenz erfassen» oder vom Löschen kommen (nur einmal)
+const hinweis = nimmHinweis();
+document.querySelector('#saved-message').hidden = hinweis !== HINWEIS.GESPEICHERT;
+document.querySelector('#deleted-message').hidden = hinweis !== HINWEIS.GELOESCHT;
 
 /**
  * Liest die gewählten Filter und die Sortierung aus dem Formular.
@@ -75,6 +72,10 @@ try {
 } catch (fehler) {
   console.warn(fehler);
   fehlerMeldung.hidden = false;
+  // Ohne Daten wären Kennzahlen mit 0 und eine leere Liste irreführend, darum nur die Meldung zeigen
+  for (const bereich of document.querySelectorAll('main > section')) {
+    bereich.hidden = true;
+  }
 } finally {
   ladeMeldung.hidden = true;
 }

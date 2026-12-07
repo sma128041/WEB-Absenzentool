@@ -1,15 +1,16 @@
 # Codequalität
 
-Datum: 07.12.2026 · Stand: nach dem Aufräumen, dem Gesamttest und den Änderungen für U5 und G5 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im README
+Datum: 08.12.2026 · Stand: nach der Kontrolle aller Bewertungskriterien · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im README
 
 ## Ergebnis
 
 | Prüfung | Wie geprüft | Ergebnis |
 |---|---|---|
 | Verbotene Muster: `var`, `==` und `!=`, `innerHTML`, `onclick=` (alle `on…=`), `style=`, `!important` | Suche in allen `.js`-, `.html`- und `.css`-Dateien | ✅ 0 Treffer |
-| Funktionen höchstens 40 Zeilen (G4.4) | Skript zählt die Zeilen jeder Funktion | ✅ 117 Funktionen, die längste hat 38 Zeilen (`initialisiereKopfzeile` in `frontend/src/js/kopfzeile.js`) |
-| JSDoc | Skript prüft den Kommentar vor jeder Funktion: Beschreibung, `@param` für jeden Parameter, `@returns` bei einem Rückgabewert | ✅ alle 87 benannten Funktionen (84 mit `function`, 3 als `const`), darunter alle 32 exportierten |
-| Statische Prüfung mit ESLint 10 | 23 JS-Dateien, Regeln siehe unten | ✅ 0 Probleme |
+| Funktionen höchstens 40 Zeilen (G4.4) | Skript zählt die Zeilen jeder Funktion | ✅ 124 Funktionen in der Anwendung, die längste hat 38 Zeilen (`initialisiereKopfzeile` in `frontend/src/js/kopfzeile.js`). In den Testdateien hat die längste 17 Zeilen. |
+| JSDoc | Skript prüft den Kommentar vor jeder Funktion: Beschreibung, `@param` für jeden Parameter, `@returns` bei einem Rückgabewert | ✅ alle 91 benannten Funktionen der Anwendung, darunter alle 35 exportierten, dazu die 5 Hilfsfunktionen der Tests |
+| Statische Prüfung mit ESLint 10 | 29 JS-Dateien (23 der Anwendung, 6 Testdateien), Regeln siehe unten | ✅ 0 Probleme |
+| Automatische Tests im Repository | `npm test` in `backend/` (16 Tests) und in `frontend/` (24 Tests) | ✅ 40 Tests bestanden. Gegenprobe: 9 absichtlich eingebaute Fehler (zum Beispiel 11 statt 10 Lektionen, falsche Rolle bei einem Übergang) wurden alle erkannt |
 | Fehlerbehandlung | Jedes Laden und Senden (11 Aufrufe von `ladeDaten` und `sendeDaten`) steht in `try`/`catch` und zeigt eine Meldung; getestet mit gestopptem Backend und blockierter Route | ✅ kein Absturz, Meldung sichtbar |
 | HTML | Skript: keine doppelten `id`, jedes Formularfeld hat ein `<label>`, alle `aria-describedby` und `aria-labelledby` zeigen auf vorhandene Elemente | ✅ 3 Seiten |
 | Konstanten | Projektsuche nach den Statuswerten und Rollen in allen Dateien von `backend/` und `frontend/` | ✅ nur in den beiden `konstanten.js`, auch `db.js`, HTML und CSS benutzen die Konstanten, siehe [codearchitektur.md](codearchitektur.md) |
@@ -28,12 +29,13 @@ ESLint-Regeln der Prüfung: `no-var`, `eqeqeq`, `prefer-const`, `no-unused-vars`
 - Favicon ergänzt (vorher meldete die Konsole einen 404-Fehler für `favicon.ico`), Gruppenname im Footer eingetragen.
 - Falsche Kommentare korrigiert (`.gitignore`, `MIN_BEGRUENDUNG`), `package.json` mit Beschreibung und richtigem Einstiegspunkt.
 
-## Kontrolle nach dem Aufräumen, dem Gesamttest und den Änderungen für U5 und G5
+## Kontrolle nach allen Änderungen (Stand 08.12.2026)
 
-Nach den Änderungen wurden alle automatischen Tests wiederholt (Playwright in Chrome und direkte Anfragen ans Backend, nicht Teil des Repositories). Alle 290 Prüfungen sind bestanden:
+Nach den Änderungen wurden alle automatischen Tests im Browser wiederholt (Playwright in Chrome und direkte Anfragen ans Backend, nicht Teil des Repositories). Alle 376 Prüfungen sind bestanden:
 
 | Bereich | Prüfungen |
 |---|---|
+| Bewertungskriterien: jedes Akzeptanzkriterium von M1 bis M9 und S1 bis S5, dazu U2 bis U4, siehe [fachliche-umsetzung.md](fachliche-umsetzung.md) | 86 |
 | Tastaturtest ohne Maus: ganzer Ablauf nur mit Tasten, Fokus an jedem Tab-Halt, Rückmeldungen im Bild, siehe [usability-barrierefreiheit.md](usability-barrierefreiheit.md) | 50 |
 | Codearchitektur: Regeln aus `prozess.js` und `validierung.js`, Status-Filter, Badges, Kopfzeile, Knöpfe je Rolle und Status, siehe [codearchitektur.md](codearchitektur.md) | 62 |
 | Behobene Fehler aus dem Gesamttest (Uhrzeit, Leerzustand, Textlängen, JSON-Fehler, Detailseite), siehe [gesamttest.md](gesamttest.md) | 52 |

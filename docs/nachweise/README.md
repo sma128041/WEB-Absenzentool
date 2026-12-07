@@ -1,23 +1,29 @@
 # Nachweise
 
-Stand: 07.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [README](../../README.md)
+Stand: 08.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [README](../../README.md)
 
 | Nachweis | Ergebnis | Beleg |
 |---|---|---|
-| HTML gültig, W3C-Validator pro Seite (G1.1) | ✅ 3 Seiten, 0 Fehler, 0 Warnungen | [index.html](w3c-html-index.png), [erfassen.html](w3c-html-erfassen.png), [detail.html](w3c-html-detail.png) |
-| CSS gültig (W3C CSS-Validator, CSS Level 3 + SVG) | ✅ 0 Fehler, 4 Warnungen (siehe unten) | [style.css](w3c-css.png) |
+| HTML gültig, W3C-Validator pro Seite (G1.1) | ✅ 3 Seiten, 0 Fehler, 0 Warnungen (Stand 07.12.2026, siehe [W3C](#w3c)) | [index.html](w3c-html-index.png), [erfassen.html](w3c-html-erfassen.png), [detail.html](w3c-html-detail.png) |
+| CSS gültig (W3C CSS-Validator, CSS Level 3 + SVG) | ✅ 0 Fehler, 4 Warnungen (Stand 07.12.2026, siehe [W3C](#w3c)) | [style.css](w3c-css.png) |
 | Jede Seite bei 375 px (G3.2, G3.4, G3.5) | ✅ 3 Seiten ohne horizontales Scrollen | [Übersicht](375px-uebersicht.png), [Erfassen](375px-erfassen-mit-feldfehlern.png), [Details](375px-detail.png) |
 | Konsole nach vollständigem Prozessdurchlauf (G4.1) | ✅ keine Fehler, keine Warnungen | [nach dem Prozessdurchlauf](konsole-nach-prozessdurchlauf.png), dazu pro Seite: [Übersicht](konsole-uebersicht.png), [Erfassen](konsole-erfassen.png), [Details](konsole-detail.png) |
 | Usability und Barrierefreiheit (G5.1 bis G5.5) | ✅ Tastaturtest ohne Maus bestanden, Fokus überall sichtbar, Rückmeldung nach jeder Aktion | [usability-barrierefreiheit.md](usability-barrierefreiheit.md), Screenshots: [Fokus im Filter](tastatur-fokus-filter.png), [Kopfzeile](tastatur-fokus-kopfzeile.png), [Liste](tastatur-fokus-liste.png), [Formular](tastatur-fokus-formular.png), [Rückmeldung bei 375 px](tastatur-rueckmeldung-375px.png) |
 | Barrierefreiheit (eigene Prüfung) | ✅ Kontrast überall mindestens 4.84 : 1, alle Felder mit Label | Prüfung unten |
-| Lighthouse-Bericht der Startseite (G5.1) | ✅ Accessibility 100, Performance 86, Best Practices und SEO je 100 | [Startseite](lighthouse-uebersicht.png), dazu [Erfassen](lighthouse-erfassen.png) und [Details](lighthouse-detail.png) |
+| Lighthouse-Bericht der Startseite (G5.1) | ✅ Accessibility 100, Performance 86, Best Practices und SEO je 100 (gemessen am 08.12.2026) | [Startseite](lighthouse-uebersicht.png), dazu [Erfassen](lighthouse-erfassen.png) und [Details](lighthouse-detail.png) |
 | Codequalität | ✅ keine verbotenen Muster, Funktionen höchstens 38 Zeilen, JSDoc überall | [codequalitaet.md](codequalitaet.md) |
 | Codearchitektur (U5.1 bis U5.5) | ✅ 22 ES-Module mit klarer Aufgabe, Statuswerte nur in den Konstanten, gemeinsame Funktionen statt kopierter Stellen | [codearchitektur.md](codearchitektur.md) |
-| Gesamttest in allen Rollen | ✅ 5 Fehler gefunden und behoben; nach den Änderungen für U5 und G5 alle 290 automatischen Prüfungen bestanden | [gesamttest.md](gesamttest.md) |
+| Gesamttest in allen Rollen | ✅ 5 Fehler gefunden und behoben; nach allen Änderungen 376 automatische Prüfungen bestanden | [gesamttest.md](gesamttest.md) |
+| Fachliche Umsetzung (U1 bis U4) | ✅ jedes Akzeptanzkriterium von M1 bis M9 und S1 bis S5 einzeln geprüft, dazu Statusübergänge, Daten und Falscheingaben (86 Prüfungen) | [fachliche-umsetzung.md](fachliche-umsetzung.md) |
+| Automatische Tests im Repository (Bonus X3) | ✅ 40 Tests bestanden (`npm test` in `backend/` und `frontend/`) | [backend/tests](../../backend/tests), [frontend/tests](../../frontend/tests) |
 
 ## W3C
 
-Geprüft wurden die Dateien so, wie sie auf GitHub liegen (Commit `44c5aed`).
+Geprüft wurden die Dateien so, wie sie auf GitHub liegen.
+
+- **CSS:** Stand `5dba411` vom 07.12.2026, der Screenshot zeigt die Ergebnisseite.
+- **HTML:** Die drei Screenshots zeigen die Ergebnisseite vom Stand `44c5aed`. Der Stand `5dba411` wurde am 07.12.2026 über die Schnittstelle des Nu Html Checker (`out=json`) erneut geprüft: alle drei Seiten ohne Fehler und ohne Warnungen.
+- **Noch offen:** Am 08.12.2026 wurden HTML und CSS nochmals leicht geändert (Lademeldung auf allen Seiten; Knöpfe, Links und Formular sind im HTML ausgeblendet, bis sie gebraucht werden; alle Formularfelder gleich hoch). Die Prüfung mit diesem Stand wird wiederholt, sobald er auf GitHub liegt, und hier nachgetragen.
 
 | Datei | Prüfer | Ergebnis |
 |---|---|---|
@@ -30,26 +36,26 @@ Die Links wiederholen die Prüfung mit dem aktuellen Stand auf GitHub. Der CSS-V
 
 Die 4 Warnungen im CSS sind keine Fehler:
 
-- Zeilen 65 und 237: Der Validator prüft Werte aus CSS-Variablen (`var(--…)`) nicht.
-- Zeile 648 (zweimal): `clip: rect(0 0 0 0)` in der Hilfsklasse `.visually-hidden`. Die Eigenschaft `clip` gilt als veraltet, und der Validator erwartet Kommas in `rect()`. Die Klasse versteckt Text nur für die Augen, Screenreader lesen ihn weiter vor.
+- Zeilen 66 und 245: Der Validator prüft Werte aus CSS-Variablen (`var(--…)`) nicht.
+- Zeile 665 (zweimal): `clip: rect(0 0 0 0)` in der Hilfsklasse `.visually-hidden`. Die Eigenschaft `clip` gilt als veraltet, und der Validator erwartet Kommas in `rect()`. Die Klasse versteckt Text nur für die Augen, Screenreader lesen ihn weiter vor.
 
 ## Ansicht 375 px
 
-Alle drei Seiten wurden mit 375 px Breite geöffnet. Die Seite ist nie breiter als der Bildschirm, die Tabelle der Übersicht scrollt in ihrem eigenen Rahmen. Die Screenshots stammen aus einem automatischen Test mit Chrome und zeigen den Stand nach den Änderungen für G5.
+Alle drei Seiten wurden mit 375 px Breite geöffnet. Die Seite ist nie breiter als der Bildschirm, die Tabelle der Übersicht scrollt in ihrem eigenen Rahmen. Die Screenshots stammen aus einem automatischen Test mit Chrome und zeigen den Stand vom 08.12.2026.
 
 ## Lighthouse
 
 | Seite | Angemeldet als | Performance | Accessibility | Best Practices | SEO |
 |---|---|---|---|---|---|
 | Übersicht `/` (Startseite) | Sandra Huber (Schulleitung) | 86 | 100 | 100 | 100 |
-| Erfassen `/erfassen.html` | Anna Weber (Dozierende) | 89 | 100 | 100 | 100 |
-| Details `/detail.html?id=2` | Marco Frei (Dozierende) | 88 | 100 | 100 | 100 |
+| Erfassen `/erfassen.html` | Anna Weber (Dozierende) | 88 | 100 | 100 | 100 |
+| Details `/detail.html?id=1` | Lena Meier (Studierende) | 85 | 100 | 100 | 100 |
 
 Gemessen mit Lighthouse 13.5.0 in den DevTools von Chrome 158. Einstellungen: Modus «Navigation», Gerät «Mobile» (Moto G Power, langsames 4G, CPU 4-fach gebremst). «Clear storage» war abgewählt, damit die gewählte Person angemeldet bleibt.
 
-Die Messung lief in der Testumgebung von Claude, zuletzt am 07.12.2026 nach den Änderungen für G5 (Usability und Barrierefreiheit): Die Seiten kamen von einem einfachen Dateiserver, das Backend lief mit den Testdaten. Accessibility, Best Practices und SEO hängen nur vom Code ab. Die Performance hängt auch vom Computer und vom Server ab und kann auf einem anderen Gerät etwas anders ausfallen.
+Die Messung lief in der Testumgebung von Claude, zuletzt am 08.12.2026 nach der Kontrolle aller Bewertungskriterien: Die Seiten kamen von einem einfachen Dateiserver, das Backend lief mit den Testdaten. Accessibility, Best Practices und SEO hängen nur vom Code ab. Die Performance hängt auch vom Computer und vom Server ab und kann auf einem anderen Gerät etwas anders ausfallen.
 
-Der Abzug bei der Performance kommt von einem Messwert: Beim Laden verschiebt sich der Inhalt, sobald die Daten vom Backend ankommen (Cumulative Layout Shift 0.21 bis 0.28). Alle anderen Messwerte sind grün.
+Der Abzug bei der Performance kommt von einem Messwert: Beim Laden verschiebt sich der Inhalt, sobald die Daten vom Backend ankommen (Cumulative Layout Shift 0.24 bis 0.29). Alle anderen Messwerte sind grün.
 
 So lässt sich die Messung wiederholen: Seite in Chrome öffnen, F12 drücken, Reiter «Lighthouse» wählen und auf «Analyze page load» klicken.
 

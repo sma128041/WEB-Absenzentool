@@ -17,10 +17,10 @@ Datum: 07.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [
 | Seite | Angemeldet als | Accessibility | Performance | Best Practices | SEO |
 |---|---|---|---|---|---|
 | Übersicht `/` (Startseite) | Sandra Huber (Schulleitung) | **100** | 86 | 100 | 100 |
-| Erfassen `/erfassen.html` | Anna Weber (Dozierende) | 100 | 89 | 100 | 100 |
-| Details `/detail.html?id=2` | Marco Frei (Dozierende) | 100 | 88 | 100 | 100 |
+| Erfassen `/erfassen.html` | Anna Weber (Dozierende) | 100 | 88 | 100 | 100 |
+| Details `/detail.html?id=1` | Lena Meier (Studierende) | 100 | 85 | 100 | 100 |
 
-Berichte: [Startseite](lighthouse-uebersicht.png), [Erfassen](lighthouse-erfassen.png), [Details](lighthouse-detail.png). Gemessen nach den Änderungen für G5 mit Lighthouse 13.5.0 in den DevTools von Chrome 158, Gerät «Mobile», in der Testumgebung von Claude. Nachprüfen: Seite in Chrome öffnen, F12, Reiter «Lighthouse», «Analyze page load».
+Berichte: [Startseite](lighthouse-uebersicht.png), [Erfassen](lighthouse-erfassen.png), [Details](lighthouse-detail.png). Gemessen am 08.12.2026 (nach der Kontrolle aller Bewertungskriterien) mit Lighthouse 13.5.0 in den DevTools von Chrome 158, Gerät «Mobile», in der Testumgebung von Claude. Nachprüfen: Seite in Chrome öffnen, F12, Reiter «Lighthouse», «Analyze page load».
 
 ## G5.2 Tastaturtest ohne Maus
 
@@ -111,7 +111,7 @@ Geprüft bei 375 px Breite: Nach jeder Aktion steht die Meldung im sichtbaren Be
 
 ## Kontrolle
 
-- 50 Prüfungen im Tastaturtest bestanden, dazu alle 240 bisherigen automatischen Prüfungen (zusammen 290).
+- 50 Prüfungen im Tastaturtest bestanden, dazu 326 weitere automatische Prüfungen (zusammen 376, Stand 08.12.2026).
 - Eigene Prüfung der Barrierefreiheit in 32 Zuständen (16 Zustände, 375 px und 1350 px): kleinster Textkontrast 4.84 : 1, keine Probleme.
 - Konsole ohne Fehler und Warnungen.
 

@@ -54,17 +54,18 @@ function ladeAbsenz(id) {
 
 /**
  * Antwortet auf einen Fehler beim Speichern einer Absenz: 409, wenn es für diese Person an
- * diesem Tag in diesem Unterricht schon eine Absenz gibt, sonst 500.
+ * diesem Tag in diesem Unterricht schon eine Absenz gibt (Meldung beim Feld Datum), sonst 500.
  * @param {import('express').Response} res - die Antwort
  * @param {Error & {code?: string}} dbFehler - der Fehler aus der Datenbank
  */
 function antworteAufSpeicherfehler(res, dbFehler) {
-  const istDoppelt = dbFehler.code === 'SQLITE_CONSTRAINT_UNIQUE';
-  res.status(istDoppelt ? 409 : 500).json({
-    fehler: istDoppelt
-      ? 'Für diese Person ist an diesem Tag in diesem Unterricht schon eine Absenz erfasst.'
-      : 'Die Absenz konnte nicht gespeichert werden.',
-  });
+  if (dbFehler.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+    return res.status(409).json({
+      fehler: 'Für diese Person ist an diesem Tag in diesem Unterricht schon eine Absenz erfasst.',
+      feld: 'datum',
+    });
+  }
+  return res.status(500).json({ fehler: 'Die Absenz konnte nicht gespeichert werden.' });
 }
 
 // GET /api/absenzen – Absenzen, die die angemeldete Person sehen darf, neueste zuerst
@@ -107,7 +108,8 @@ router.get('/:id', (req, res) => {
  * passende Klasse). Die Eingaben müssen vorher mit pruefeAbsenz geprüft sein.
  * @param {{id: number, rolle: string}} person - die angemeldete Person
  * @param {Object} daten - der geprüfte Body der Anfrage
- * @returns {{httpStatus: number, fehler: string}|null} der Fehler oder null, wenn alles passt
+ * @returns {{httpStatus: number, fehler: string, feld?: string}|null} der Fehler (wenn möglich mit
+ *   dem betroffenen Feld) oder null, wenn alles passt
  */
 function pruefeNeueAbsenz(person, daten) {
   const { studentId, unterrichtId, status } = daten;
@@ -117,13 +119,17 @@ function pruefeNeueAbsenz(person, daten) {
     return { httpStatus: 403, fehler: 'Mit deiner Rolle kannst du diesen Status nicht setzen.' };
   }
   if (person.rolle === ROLLE.STUDIERENDE && studentId !== person.id) {
-    return { httpStatus: 403, fehler: 'Du kannst nur für dich selbst eine Absenz melden.' };
+    return { httpStatus: 403, fehler: 'Du kannst nur für dich selbst eine Absenz melden.', feld: 'studentId' };
   }
   if (person.rolle === ROLLE.DOZIERENDE) {
     const eigener = db.prepare('SELECT id FROM unterricht WHERE id = ? AND dozierende_id = ?')
       .get(unterrichtId, person.id);
     if (eigener === undefined) {
-      return { httpStatus: 403, fehler: 'Du kannst nur in deinem eigenen Unterricht Absenzen erfassen.' };
+      return {
+        httpStatus: 403,
+        fehler: 'Du kannst nur in deinem eigenen Unterricht Absenzen erfassen.',
+        feld: 'unterrichtId',
+      };
     }
   }
 
@@ -135,7 +141,7 @@ function pruefeNeueAbsenz(person, daten) {
   `).get(studentId, ROLLE.STUDIERENDE, unterrichtId);
 
   if (passt === undefined) {
-    return { httpStatus: 400, fehler: 'Diese Person besucht diesen Unterricht nicht.' };
+    return { httpStatus: 400, fehler: 'Diese Person besucht diesen Unterricht nicht.', feld: 'studentId' };
   }
   return null;
 }
@@ -175,7 +181,8 @@ router.post('/', (req, res) => {
 
   const berechtigung = pruefeNeueAbsenz(person, daten);
   if (berechtigung !== null) {
-    return res.status(berechtigung.httpStatus).json({ fehler: berechtigung.fehler });
+    const { httpStatus, ...antwort } = berechtigung;
+    return res.status(httpStatus).json(antwort);
   }
 
   try {

@@ -123,6 +123,7 @@ const BENUTZER = [
   [5, 'Anna', 'Weber', ROLLE.DOZIERENDE, null],
   [6, 'Marco', 'Frei', ROLLE.DOZIERENDE, null],
   [7, 'Sandra', 'Huber', ROLLE.SCHULLEITUNG, null],
+  [8, 'Jana', 'Vogel', ROLLE.STUDIERENDE, 2], // hat noch keine Absenz: zeigt den Leerzustand
 ];
 
 // [id, fach_id, dozierende_id, klasse_id]

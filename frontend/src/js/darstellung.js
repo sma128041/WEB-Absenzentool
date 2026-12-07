@@ -90,15 +90,18 @@ function zeigeLeerzustand(sichtbar, wegenFilter) {
 }
 
 /**
- * Zeigt die Absenzen in der Tabelle an, oder den Leerzustand, wenn es keine gibt.
+ * Zeigt die Absenzen in der Tabelle an. Gibt es keine, wird die Tabelle ausgeblendet,
+ * und an ihrer Stelle steht der Leerzustand.
  * @param {Array} absenzen - Liste der Absenzen, die angezeigt werden sollen
  * @param {boolean} [gefiltert=false] - true, wenn die Liste durch einen Filter entstanden ist
  */
 export function zeigeAbsenzenListe(absenzen, gefiltert = false) {
   const tabelle = document.querySelector('#absence-list');
+  const istLeer = absenzen.length === 0;
 
   tabelle.replaceChildren();
-  zeigeLeerzustand(absenzen.length === 0, gefiltert);
+  tabelle.closest('.table-wrap').hidden = istLeer;
+  zeigeLeerzustand(istLeer, gefiltert);
 
   for (const absenz of absenzen) {
     tabelle.append(erstelleAbsenzZeile(absenz));

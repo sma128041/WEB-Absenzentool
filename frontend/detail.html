@@ -21,7 +21,8 @@
       <nav class="main-nav" aria-label="Hauptnavigation">
         <ul class="main-nav__list">
           <li><a class="main-nav__link" href="/">Übersicht</a></li>
-          <li><a class="main-nav__link" href="/erfassen.html">Absenz erfassen</a></li>
+          <!-- Ausgeblendet, bis JavaScript weiss, ob die Rolle erfassen darf (zeigeErfassenLinks in kopfzeile.js) -->
+          <li hidden><a class="main-nav__link" href="/erfassen.html">Absenz erfassen</a></li>
         </ul>
       </nav>
 
@@ -36,6 +37,7 @@
     <p><a class="back-link" href="/"><span aria-hidden="true">←</span> Zurück zur Übersicht</a></p>
     <h1>Absenz-Details</h1>
 
+    <p id="status-message" class="alert alert--info" role="status">Daten werden geladen …</p>
     <!-- Rückmeldung nach einer Aktion. tabindex="-1": JavaScript setzt den Fokus darauf, damit sie sicher im Bild ist. -->
     <p id="action-message" class="alert alert--success" role="status" tabindex="-1" hidden>Der Status wurde geändert.</p>
     <p id="error-message" class="alert alert--error" role="alert" hidden></p>
@@ -74,17 +76,17 @@
           </div>
         </dl>
 
-        <!-- Aktionen: per JS je nach Rolle und Status ein-/ausblenden bzw. deaktivieren -->
-        <div class="actions" role="group" aria-label="Aktionen">
+        <!-- Aktionen: ausgeblendet, bis JavaScript sie je nach Rolle und Status einblendet (zeigeAktionen in detail.js) -->
+        <div class="actions" role="group" aria-label="Aktionen" hidden>
           <a id="btn-edit" class="btn btn--secondary" hidden>Absenz bearbeiten</a>
-          <button type="button" id="btn-accept" class="btn btn--success">Entschuldigung akzeptieren</button>
-          <button type="button" id="btn-reject" class="btn btn--danger">Ablehnen</button>
-          <button type="button" id="btn-delete" class="btn btn--secondary">Absenz löschen</button>
+          <button type="button" id="btn-accept" class="btn btn--success" hidden>Entschuldigung akzeptieren</button>
+          <button type="button" id="btn-reject" class="btn btn--danger" hidden>Ablehnen</button>
+          <button type="button" id="btn-delete" class="btn btn--secondary" hidden>Absenz löschen</button>
         </div>
       </section>
 
-      <!-- Entschuldigung einreichen (nur Rolle Studierende, Status unentschuldigt) -->
-      <section class="card" aria-labelledby="excuse-title">
+      <!-- Entschuldigung einreichen (nur Rolle Studierende, Status unentschuldigt), sonst ausgeblendet -->
+      <section class="card" aria-labelledby="excuse-title" hidden>
         <h2 id="excuse-title">Entschuldigung einreichen</h2>
         <form id="excuse-form" class="form" novalidate>
           <div class="form-field">

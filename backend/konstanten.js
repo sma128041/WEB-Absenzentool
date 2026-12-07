@@ -44,3 +44,6 @@ export const MAX_TEXTLAENGE = 500;
 
 /** Erlaubte Anzahl Lektionen pro Absenz. Muss in Frontend und Backend gleich sein. */
 export const LEKTIONEN = { MIN: 1, MAX: 10 };
+
+/** So viele Tage darf das Datum einer Absenz höchstens von heute entfernt sein (ein Jahr). */
+export const MAX_TAGE_ABSTAND = 365;

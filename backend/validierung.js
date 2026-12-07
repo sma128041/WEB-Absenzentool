@@ -2,7 +2,9 @@
 // frontend/src/js/validierung.js). Reine Funktionen: keine Datenbank, keine Anfrage, keine Antwort.
 // Das Backend prüft alles selbst noch einmal, weil es dem Browser nicht vertrauen darf.
 
-import { STARTSTATUS, STATUS, MIN_BEGRUENDUNG, MAX_TEXTLAENGE, LEKTIONEN } from './konstanten.js';
+import {
+  STARTSTATUS, STATUS, MIN_BEGRUENDUNG, MAX_TEXTLAENGE, LEKTIONEN, MAX_TAGE_ABSTAND,
+} from './konstanten.js';
 
 /**
  * Liefert das heutige Datum des Servers im Format JJJJ-MM-TT (lokale Zeitzone).
@@ -25,6 +27,43 @@ function istGueltigesDatum(datum) {
   }
   const zeitpunkt = new Date(`${datum}T00:00:00Z`);
   return !Number.isNaN(zeitpunkt.getTime()) && zeitpunkt.toISOString().startsWith(datum);
+}
+
+/**
+ * Verschiebt ein Datum um eine Anzahl Tage.
+ * @param {string} datum - Datum im Format JJJJ-MM-TT
+ * @param {number} tage - Anzahl Tage, negativ für früher
+ * @returns {string} das verschobene Datum im Format JJJJ-MM-TT
+ */
+function verschiebeDatum(datum, tage) {
+  const zeitpunkt = new Date(`${datum}T00:00:00Z`);
+  zeitpunkt.setUTCDate(zeitpunkt.getUTCDate() + tage);
+  return zeitpunkt.toISOString().slice(0, 10);
+}
+
+/**
+ * Prüft, ob das Datum zur Art der Absenz passt: im Voraus melden geht von heute bis in einem Jahr,
+ * erfassen von vor einem Jahr bis heute (gleiche Regel wie im Frontend).
+ * @param {string} datum - ein gültiges Datum im Format JJJJ-MM-TT
+ * @param {string} status - der Startstatus (GEMELDET oder UNENTSCHULDIGT)
+ * @param {string} heute - das heutige Datum im Format JJJJ-MM-TT
+ * @returns {string|null} die Fehlermeldung, oder null, wenn das Datum passt
+ */
+function pruefeZeitraum(datum, status, heute) {
+  if (status === STATUS.GEMELDET) {
+    if (datum < heute) {
+      return 'Im Voraus melden geht nur für heute oder ein späteres Datum.';
+    }
+    return datum > verschiebeDatum(heute, MAX_TAGE_ABSTAND)
+      ? 'Im Voraus melden geht höchstens ein Jahr im Voraus.'
+      : null;
+  }
+  if (datum > heute) {
+    return 'Erfassen geht nur für heute oder ein früheres Datum.';
+  }
+  return datum < verschiebeDatum(heute, -MAX_TAGE_ABSTAND)
+    ? 'Erfassen geht höchstens ein Jahr zurück.'
+    : null;
 }
 
 /**
@@ -62,9 +101,10 @@ export function bereinigeText(wert) {
 /**
  * Prüft die Eingaben für eine Absenz (gleiche Regeln wie frontend/src/js/validierung.js).
  * @param {Object} daten - der Body der Anfrage
+ * @param {string} [heute] - heutiges Datum, nur für Tests anders als heute
  * @returns {{fehler: string, feld: string}|null} Fehlermeldung mit betroffenem Feld, oder null
  */
-export function pruefeAbsenz(daten) {
+export function pruefeAbsenz(daten, heute = heutigesDatum()) {
   const { studentId, unterrichtId, datum, lektionen, status, grund } = daten;
 
   if (!istGueltigeId(studentId)) {
@@ -82,8 +122,9 @@ export function pruefeAbsenz(daten) {
   if (!(status in STARTSTATUS)) {
     return { fehler: 'Eine neue Absenz kann nur gemeldet oder unentschuldigt sein.', feld: 'status' };
   }
-  if (status === STATUS.GEMELDET && datum < heutigesDatum()) {
-    return { fehler: 'Im Voraus melden geht nur für heute oder ein späteres Datum.', feld: 'datum' };
+  const zeitraumFehler = pruefeZeitraum(datum, status, heute);
+  if (zeitraumFehler !== null) {
+    return { fehler: zeitraumFehler, feld: 'datum' };
   }
   if (!istGueltigerFreitext(grund)) {
     return { fehler: `Der Grund muss ein Text mit höchstens ${MAX_TEXTLAENGE} Zeichen sein.`, feld: 'grund' };

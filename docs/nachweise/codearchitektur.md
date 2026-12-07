@@ -10,7 +10,7 @@ Datum: 07.12.2026 · Zahlen nachgeführt nach den Änderungen für G5 · Geprüf
 | U5.2 Datenzugriff, Prozesslogik und DOM-Darstellung in getrennten Modulen | ✅ `fetch` nur in `api.js`, Speicher nur in `sitzung.js`, Regeln ohne DOM in `prozess.js`, `validierung.js` und `filter.js` | [Trennung](#u52-trennung-von-datenzugriff-logik-und-darstellung) |
 | U5.3 Status, Rollen und feste Werte zentral als Konstanten | ✅ Projektsuche: Statuswerte und Rollen stehen nur in den beiden `konstanten.js` | [Projektsuche](#u53-konstanten-und-projektsuche) |
 | U5.4 Wiederkehrende Logik in wiederverwendbaren Funktionen | ✅ keine kopierten Blöcke innerhalb von Frontend oder Backend | [Wiederverwendung](#u54-wiederverwendbare-funktionen) |
-| U5.5 Einheitliche Benennung in camelCase, JSDoc bei jeder exportierten Funktion | ✅ 0 Namen ausserhalb der Regel, 32 von 32 exportierten Funktionen mit JSDoc | [Benennung](#u55-benennung-und-jsdoc) |
+| U5.5 Einheitliche Benennung in camelCase, JSDoc bei jeder exportierten Funktion | ✅ 0 Namen ausserhalb der Regel, 35 von 35 exportierten Funktionen mit JSDoc | [Benennung](#u55-benennung-und-jsdoc) |
 
 ## U5.1 Module und ihre Verantwortung
 
@@ -21,13 +21,13 @@ Jede HTML-Seite lädt genau ein Skript mit `<script type="module">`. Beide `pack
 | Modul | Verantwortung | Exportiert |
 |---|---|---|
 | `api.js` | Datenzugriff: schickt Anfragen ans Backend | `ladeDaten`, `sendeDaten` |
-| `sitzung.js` | Zustand: merkt sich im `sessionStorage` die angemeldete Person und ob der Fokus nach dem Wechsel der Person auf das Dropdown soll | `holeBenutzerId`, `setzeBenutzerId`, `merkeFokusAufPersonenwahl`, `sollFokusAufPersonenwahl` |
+| `sitzung.js` | Zustand: merkt sich im `sessionStorage` die angemeldete Person, ob der Fokus nach dem Wechsel der Person auf das Dropdown soll, und einen Hinweis für die nächste Seite (zum Beispiel «gespeichert») | `holeBenutzerId`, `setzeBenutzerId`, `merkeFokusAufPersonenwahl`, `sollFokusAufPersonenwahl`, `merkeHinweis`, `nimmHinweis` |
 | `konstanten.js` | feste Werte: Status, Rollen, Anzeigetexte, Übergänge, Grenzwerte, gemeinsame Meldungen | 10 Konstanten |
 | `prozess.js` | Prozesslogik: wer darf erfassen, den Status wechseln, bearbeiten, löschen | `darfErfassen`, `darfWechseln`, `istZustaendig`, `darfBearbeiten` |
 | `validierung.js` | Validierung der Eingaben | `pruefeAbsenzFormular`, `pruefeBegruendung`, `istGueltigeId`, `heutigesDatum` |
 | `filter.js` | Filtern, Sortieren und Kennzahlen der Liste | `filtereAbsenzen`, `sortiereAbsenzen`, `berechneKennzahlen` |
 | `darstellung.js` | Darstellung: schreibt Daten ins DOM | `fuelleDropdown`, `zeigeAbsenzenListe`, `zeigeKennzahlen`, `zeigeTrefferzahl`, `zeigeStatusBadge`, `zeigeFeldFehler`, `entferneFeldFehler`, `formatiereDatum` |
-| `kopfzeile.js` | Kopfzeile jeder Seite: «Angemeldet als» und der Link «Absenz erfassen» | `initialisiereKopfzeile` |
+| `kopfzeile.js` | Kopfzeile jeder Seite: «Angemeldet als» und der Link «Absenz erfassen» | `initialisiereKopfzeile`, `sindPersonenGeladen` |
 | `pages/uebersicht.js`, `pages/erfassen.js`, `pages/detail.js` | Einstiegspunkt je Seite: verbindet die Module oben und reagiert auf Klicks und Eingaben | – |
 
 **Backend** (`backend/`)
@@ -49,16 +49,16 @@ Ein Skript hat in jedem Frontend-Modul gezählt, wie oft `fetch`, `sessionStorag
 | Modul | `fetch` | `sessionStorage` | DOM-Zugriffe | Art |
 |---|---|---|---|---|
 | `api.js` | 2 | 0 | 0 | Datenzugriff |
-| `sitzung.js` | 0 | 5 | 0 | Zustand |
+| `sitzung.js` | 0 | 8 | 0 | Zustand |
 | `konstanten.js` | 0 | 0 | 0 | feste Werte |
 | `prozess.js` | 0 | 0 | 0 | Logik |
 | `validierung.js` | 0 | 0 | 0 | Logik |
 | `filter.js` | 0 | 0 | 0 | Logik |
-| `darstellung.js` | 0 | 0 | 38 | Darstellung |
-| `kopfzeile.js` | 0 | 0 | 4 | Darstellung |
-| `pages/uebersicht.js` | 0 | 0 | 15 | Seite |
-| `pages/erfassen.js` | 0 | 0 | 33 | Seite |
-| `pages/detail.js` | 0 | 0 | 63 | Seite |
+| `darstellung.js` | 0 | 0 | 39 | Darstellung |
+| `kopfzeile.js` | 0 | 0 | 5 | Darstellung |
+| `pages/uebersicht.js` | 0 | 0 | 17 | Seite |
+| `pages/erfassen.js` | 0 | 0 | 35 | Seite |
+| `pages/detail.js` | 0 | 0 | 65 | Seite |
 
 Kein Modul enthält alle drei. `fetch` steht nur in `api.js`, `sessionStorage` nur in `sitzung.js`. Die Regeln des Prozesses stehen in Modulen ohne DOM und ohne `fetch`. Die drei Seiten-Module rufen diese Module nur auf: laden über `api.js`, entscheiden über `prozess.js`, `validierung.js` und `filter.js`, anzeigen über `darstellung.js`.
 
@@ -69,16 +69,16 @@ Im Backend gilt dieselbe Aufteilung: `validierung.js` und `prozess.js` kennen ke
 | Modul | importiert | wird importiert von |
 |---|---|---|
 | `api.js` | `sitzung.js` | `kopfzeile.js`, `pages/detail.js`, `pages/erfassen.js`, `pages/uebersicht.js` |
-| `sitzung.js` | – | `api.js`, `kopfzeile.js` |
+| `sitzung.js` | – | `api.js`, `kopfzeile.js`, alle drei Seiten |
 | `konstanten.js` | – | `darstellung.js`, `filter.js`, `kopfzeile.js`, `prozess.js`, `validierung.js`, alle drei Seiten |
 | `prozess.js` | `konstanten.js` | `kopfzeile.js`, `pages/detail.js`, `pages/erfassen.js` |
 | `validierung.js` | `konstanten.js` | `pages/detail.js`, `pages/erfassen.js` |
 | `filter.js` | `konstanten.js` | `pages/uebersicht.js` |
 | `darstellung.js` | `konstanten.js` | `kopfzeile.js`, `pages/detail.js`, `pages/erfassen.js`, `pages/uebersicht.js` |
 | `kopfzeile.js` | `api.js`, `darstellung.js`, `sitzung.js`, `prozess.js`, `konstanten.js` | alle drei Seiten |
-| `pages/uebersicht.js` | `api.js`, `darstellung.js`, `filter.js`, `kopfzeile.js`, `konstanten.js` | – (Einstiegspunkt von `index.html`) |
-| `pages/erfassen.js` | `api.js`, `darstellung.js`, `validierung.js`, `prozess.js`, `kopfzeile.js`, `konstanten.js` | – (Einstiegspunkt von `erfassen.html`) |
-| `pages/detail.js` | `api.js`, `kopfzeile.js`, `darstellung.js`, `prozess.js`, `validierung.js`, `konstanten.js` | – (Einstiegspunkt von `detail.html`) |
+| `pages/uebersicht.js` | `api.js`, `darstellung.js`, `filter.js`, `kopfzeile.js`, `sitzung.js`, `konstanten.js` | – (Einstiegspunkt von `index.html`) |
+| `pages/erfassen.js` | `api.js`, `darstellung.js`, `validierung.js`, `prozess.js`, `kopfzeile.js`, `sitzung.js`, `konstanten.js` | – (Einstiegspunkt von `erfassen.html`) |
+| `pages/detail.js` | `api.js`, `kopfzeile.js`, `darstellung.js`, `prozess.js`, `validierung.js`, `sitzung.js`, `konstanten.js` | – (Einstiegspunkt von `detail.html`) |
 
 **Importstruktur Backend**
 
@@ -161,10 +161,10 @@ Bewusst doppelt, einmal im Frontend und einmal im Backend, sind nur die Konstant
 | HTML-`id` und CSS-Klassen | englisch mit Bindestrich (CSS nach BEM) | `#absence-form`, `.badge--warning`, `.filter-form__actions` |
 | Spalten der Datenbank | klein mit Unterstrich, darum heissen Felder aus der Datenbank auch im JavaScript so | `student_id`, `dozierende_id`, `erstellt_am` |
 
-Ein Skript hat alle 117 Funktionen geprüft:
+Ein Skript hat alle 124 Funktionen der Anwendung geprüft (Stand 08.12.2026):
 
 - Namen: alle Funktionen, Variablen und Parameter sind in camelCase, 0 Abweichungen.
-- JSDoc: alle 87 benannten Funktionen haben einen JSDoc-Kommentar mit Beschreibung, `@param` für jeden Parameter und `@returns` bei einem Rückgabewert. Darunter sind alle 32 exportierten Funktionen.
+- JSDoc: alle 91 benannten Funktionen haben einen JSDoc-Kommentar mit Beschreibung, `@param` für jeden Parameter und `@returns` bei einem Rückgabewert. Darunter sind alle 35 exportierten Funktionen.
 - Jede exportierte Konstante hat einen Kommentar.
 
 ## Was für U5 geändert wurde
@@ -186,7 +186,8 @@ Das Verhalten ist gleich geblieben. Zwei kleine Änderungen an der API:
 - 62 neue Prüfungen bestanden: die Regeln aus `prozess.js` und `validierung.js` direkt (alle 75 Kombinationen aus Status, Rolle und Zielstatus, Frontend und Backend entscheiden gleich), Status-Filter, Badges mit Klasse und Farbe, «Angemeldet als», Knöpfe der Detailseite je Rolle und Status, Erfassen je Rolle, gleiche Antworten von POST und PUT.
 - Antworten der API vor und nach dem Umbau verglichen: 139 Anfragen in allen Rollen, 128 sind identisch, 7 haben nur die zwei neuen Felder der Liste, 4 nur den neuen Feldnamen `vollerName`.
 - Die drei Screenshots bei 375 px sind Pixel für Pixel gleich wie vor dem Umbau.
-- Lighthouse erneut gemessen: Performance 86, 89 und 88, Accessibility, Best Practices und SEO je 100 (vorher 85, 89, 88).
-- ESLint: 23 JS-Dateien, 0 Probleme. Konsole ohne Fehler und Warnungen.
+- Lighthouse erneut gemessen (08.12.2026): Performance 86, 88 und 85, Accessibility, Best Practices und SEO je 100.
+- ESLint: 29 JS-Dateien (23 der Anwendung, 6 Testdateien), 0 Probleme. Konsole ohne Fehler und Warnungen.
+- Seit dem 08.12.2026 prüfen 40 automatische Tests im Repository die Regeln aus `prozess.js`, `validierung.js` und `filter.js` und vergleichen die Konstanten von Frontend und Backend (`npm test`).
 
 Die Prüfskripte und Tests liefen in der Testumgebung von Claude (Playwright in Chrome und direkte Anfragen ans Backend). Sie sind kein Teil des Repositories.

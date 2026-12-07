@@ -5,7 +5,8 @@ import { initialisiereKopfzeile } from '../kopfzeile.js';
 import { formatiereDatum, zeigeStatusBadge, zeigeFeldFehler, entferneFeldFehler } from '../darstellung.js';
 import { darfWechseln, darfBearbeiten, istZustaendig } from '../prozess.js';
 import { istGueltigeId, pruefeBegruendung } from '../validierung.js';
-import { STATUS, STATUS_TEXT, ROLLE_TEXT, MELDUNG } from '../konstanten.js';
+import { merkeHinweis, nimmHinweis } from '../sitzung.js';
+import { STATUS, STATUS_TEXT, ROLLE_TEXT, MELDUNG, HINWEIS } from '../konstanten.js';
 
 const fehlerMeldung = document.querySelector('#error-message');
 const aktionsMeldung = document.querySelector('#action-message');
@@ -193,17 +194,22 @@ async function loescheAbsenz(id) {
 
   aktionsMeldung.hidden = true;
   sperreAktionen(true);
+  let geloescht = false;
   try {
     const { ok, daten } = await sendeDaten(`/api/absenzen/${id}`, {}, 'DELETE');
+    geloescht = ok;
     if (ok) {
-      window.location.href = '/?geloescht=1';
-      return;
+      // Die Übersicht zeigt die Bestätigung. replace: «Zurück» führt nicht mehr auf die gelöschte Absenz.
+      merkeHinweis(HINWEIS.GELOESCHT);
+      window.location.replace('/');
+    } else {
+      meldeNachAktion(daten.fehler, true);
     }
-    meldeNachAktion(daten.fehler, true);
   } catch {
     meldeNachAktion(MELDUNG.KEINE_VERBINDUNG, true);
   } finally {
-    sperreAktionen(false);
+    // Nach dem Löschen bleiben die Knöpfe gesperrt, bis die Übersicht geladen ist
+    sperreAktionen(geloescht);
   }
 }
 
@@ -237,10 +243,11 @@ function verbindeAktionen(id, person) {
 }
 
 const person = await initialisiereKopfzeile();
+// Hinweis von der Seite «Absenz bearbeiten» (wird nur einmal geliefert)
+const hinweis = nimmHinweis();
 
 // ID aus der Adresse lesen, z. B. detail.html?id=3
-const parameter = new URLSearchParams(window.location.search);
-const id = Number(parameter.get('id'));
+const id = Number(new URLSearchParams(window.location.search).get('id'));
 
 if (!istGueltigeId(id)) {
   zeigeFehler('Es wurde keine Absenz ausgewählt. Bitte öffne die Absenz über die Übersicht.');
@@ -248,7 +255,7 @@ if (!istGueltigeId(id)) {
   try {
     await zeigeAbsenz(id, person);
 
-    if (parameter.get('bearbeitet') === '1') {
+    if (hinweis === HINWEIS.BEARBEITET) {
       zeigeAktionsmeldung('Änderungen gespeichert.', false);
     }
 
@@ -263,3 +270,4 @@ if (!istGueltigeId(id)) {
     }
   }
 }
+document.querySelector('#status-message').hidden = true;

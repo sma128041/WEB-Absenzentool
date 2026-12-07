@@ -67,6 +67,16 @@ export const ERFASSUNGSSTATUS = {
 /** Erlaubte Anzahl Lektionen pro Absenz. Muss in Frontend und Backend gleich sein. */
 export const LEKTIONEN = { MIN: 1, MAX: 10 };
 
+/** So viele Tage darf das Datum einer Absenz höchstens von heute entfernt sein (ein Jahr). Wie im Backend. */
+export const MAX_TAGE_ABSTAND = 365;
+
+/** Hinweise, die eine Seite der nächsten mitgibt, z. B. «gespeichert» (siehe merkeHinweis in sitzung.js). */
+export const HINWEIS = {
+  GESPEICHERT: 'gespeichert',
+  BEARBEITET: 'bearbeitet',
+  GELOESCHT: 'geloescht',
+};
+
 /** Meldungen, die auf mehreren Seiten gleich lauten. */
 export const MELDUNG = {
   KEINE_VERBINDUNG: 'Keine Verbindung zum Server. Bitte später erneut versuchen.',

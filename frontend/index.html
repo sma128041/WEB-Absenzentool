@@ -22,7 +22,8 @@
       <nav class="main-nav" aria-label="Hauptnavigation">
         <ul class="main-nav__list">
           <li><a class="main-nav__link" href="/" aria-current="page">Übersicht</a></li>
-          <li><a class="main-nav__link" href="/erfassen.html">Absenz erfassen</a></li>
+          <!-- Ausgeblendet, bis JavaScript weiss, ob die Rolle erfassen darf (zeigeErfassenLinks in kopfzeile.js) -->
+          <li hidden><a class="main-nav__link" href="/erfassen.html">Absenz erfassen</a></li>
         </ul>
       </nav>
 
@@ -41,11 +42,6 @@
     <p id="error-message" class="alert alert--error" role="alert" hidden>Die Absenzen konnten nicht geladen werden. Bitte Seite neu laden.</p>
     <p id="saved-message" class="alert alert--success" role="status" hidden>Die Absenz wurde gespeichert.</p>
     <p id="deleted-message" class="alert alert--success" role="status" hidden>Die Absenz wurde gelöscht.</p>
-
-    <!-- Warnung Absenzengrenze (Nice-to-have) -->
-    <p id="limit-warning" class="alert alert--warning" role="alert" hidden>
-      <strong>Achtung:</strong> Mindestens eine Person hat die Absenzengrenze in einem Fach erreicht.
-    </p>
 
     <!-- Fachliche Auswertung: Werte werden per JS berechnet -->
     <section class="stats" aria-labelledby="stats-title">
@@ -106,10 +102,11 @@
     <section class="card" aria-labelledby="list-title">
       <div class="section-head">
         <h2 id="list-title">Alle Absenzen</h2>
-        <a class="btn btn--primary" href="/erfassen.html"><span aria-hidden="true">+</span> Absenz erfassen</a>
+        <a class="btn btn--primary" href="/erfassen.html" hidden><span aria-hidden="true">+</span> Absenz erfassen</a>
       </div>
 
-      <div class="table-wrap">
+      <!-- Die Tabelle bleibt ausgeblendet, bis Absenzen geladen sind (zeigeAbsenzenListe in darstellung.js) -->
+      <div class="table-wrap" hidden>
         <table class="table">
           <caption class="visually-hidden">Liste aller Absenzen mit Datum, Person, Fach, Lektionen und Status</caption>
           <thead>
@@ -130,7 +127,7 @@
       <!-- Leerzustand: per JS anzeigen, wenn keine Absenzen vorhanden sind oder der Filter nichts findet -->
       <div id="empty-state" class="empty-state" hidden>
         <p id="empty-state-title" class="empty-state__title">Noch keine Absenzen erfasst.</p>
-        <p id="empty-hint-none">Sobald eine Absenz erfasst ist, erscheint sie hier. <a href="/erfassen.html">Absenz erfassen</a></p>
+        <p id="empty-hint-none">Sobald eine Absenz erfasst ist, erscheint sie hier. <a href="/erfassen.html" hidden>Absenz erfassen</a></p>
         <p id="empty-hint-filter" hidden>Passe den Filter an oder klicke auf «Filter zurücksetzen».</p>
       </div>
     </section>

@@ -21,7 +21,8 @@
       <nav class="main-nav" aria-label="Hauptnavigation">
         <ul class="main-nav__list">
           <li><a class="main-nav__link" href="/">Übersicht</a></li>
-          <li><a class="main-nav__link" href="/erfassen.html" aria-current="page">Absenz erfassen</a></li>
+          <!-- Ausgeblendet, bis JavaScript weiss, ob die Rolle erfassen darf (zeigeErfassenLinks in kopfzeile.js) -->
+          <li hidden><a class="main-nav__link" href="/erfassen.html" aria-current="page">Absenz erfassen</a></li>
         </ul>
       </nav>
 
@@ -37,23 +38,25 @@
     <p class="lead">Dozierende erfassen eine unentschuldigte Absenz. Studierende melden eine Absenz im Voraus.</p>
 
     <!-- Rückmeldung nach dem Speichern (per JS einblenden) -->
-    <p id="form-success" class="alert alert--success" role="status" hidden>Die Absenz wurde gespeichert.</p>
+    <p id="status-message" class="alert alert--info" role="status">Daten werden geladen …</p>
     <p id="form-error" class="alert alert--error" role="alert" tabindex="-1" hidden>Bitte korrigiere die markierten Felder.</p>
 
-    <section class="card" aria-labelledby="form-title">
+    <!-- Das Formular bleibt ausgeblendet, bis Personen und Unterricht geladen sind (starteFormular in erfassen.js) -->
+    <section class="card" aria-labelledby="form-title" hidden>
       <h2 id="form-title">Angaben zur Absenz</h2>
 
       <form id="absence-form" class="form" novalidate>
         <p class="field-hint">Felder mit einem Stern (<span class="required">*</span>) sind Pflichtfelder.</p>
-        <!-- Den Statuswert der beiden Arten setzt JavaScript aus den Konstanten (ART_STATUS in erfassen.js) -->
+        <!-- Den Statuswert der beiden Arten setzt JavaScript aus den Konstanten (ART_STATUS in erfassen.js)
+             und blendet nur die Art ein, die zur Rolle passt (zeigeNurArt) -->
         <fieldset class="form__group">
           <legend>Art der Absenz</legend>
           <div class="radio-group">
-            <div class="radio">
+            <div class="radio" hidden>
               <input id="type-reported" type="radio" name="type" checked>
               <label for="type-reported">Im Voraus gemeldet (Studierende)</label>
             </div>
-            <div class="radio">
+            <div class="radio" hidden>
               <input id="type-unexcused" type="radio" name="type">
               <label for="type-unexcused">Unentschuldigt erfasst (Dozierende)</label>
             </div>
@@ -95,8 +98,9 @@
 
         <div class="form-field">
           <label for="reason">Grund / Bemerkung</label>
-          <textarea id="reason" name="reason" rows="4" maxlength="500" aria-describedby="reason-hint"></textarea>
+          <textarea id="reason" name="reason" rows="4" maxlength="500" aria-describedby="reason-hint reason-error"></textarea>
           <p id="reason-hint" class="field-hint">Optional, höchstens 500 Zeichen.</p>
+          <p id="reason-error" class="field-error" hidden>Der Grund darf höchstens 500 Zeichen lang sein.</p>
         </div>
 
         <div class="form__actions">

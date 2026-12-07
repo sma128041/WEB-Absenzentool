@@ -51,13 +51,15 @@ Der normale Ablauf lief ohne Fehler. Bei einer zweiten Kontrolle mit Grenzfälle
 - Auf dem Laptop mit dem echten Backend (Windows, Express, better-sqlite3) nachgeprüft: 26 Anfragen ans Backend und 16 Prüfungen über die Oberfläche, alle bestanden. Die Detailseite wurde mit allen 12 Testabsenzen und mit einer Absenz geprüft, die Grund und Entschuldigung hat. Die Testabsenzen wurden danach wieder gelöscht.
 - Schlusskontrolle am Stand `da9469f` (07.12.2026, 20 Uhr): Der ganze Ablauf wurde auf dem Laptop im Browser nochmals in allen Rollen durchgespielt, von M1 bis M9 und S1 bis S5, dazu die Rechte jeder Rolle direkt am Backend. 44 Prüfungen, keine neuen Fehler. Danach waren wieder genau die 12 Testabsenzen vorhanden.
 
-## Bekannte Punkte (nicht geändert)
+## Bekannte Punkte vom 07.12.2026 (am 08.12.2026 behoben)
 
-| Punkt | Einschätzung |
+| Punkt | Was geändert wurde |
 |---|---|
-| Dozierende können eine unentschuldigte Absenz auch für ein Datum in der Zukunft erfassen | Die Spezifikation verlangt die Datumsprüfung nur beim Melden (M2.2) |
-| Die Meldung «gespeichert» oder «gelöscht» erscheint nach dem Neuladen der Seite noch einmal | Der Hinweis steht in der Adresse (`?gespeichert=1`); kein falsches Verhalten, nur unschön |
-| Bei 320 px Breite ist die Seite 12 px zu breit | Verlangt sind 375 px, dort passt alles |
+| Dozierende konnten eine unentschuldigte Absenz auch für ein Datum in der Zukunft erfassen | Neue Regel in Frontend und Backend: Erfassen geht nur für heute oder früher (höchstens ein Jahr zurück), Melden für heute oder später (höchstens ein Jahr im Voraus). Die Meldung steht beim Feld Datum. |
+| Die Meldung «gespeichert» oder «gelöscht» erschien nach dem Neuladen der Seite noch einmal | Der Hinweis steht nicht mehr in der Adresse. Die Seite merkt ihn sich für genau eine Anzeige (`merkeHinweis` und `nimmHinweis` in `sitzung.js`). Nach dem Neuladen oder dem Wechsel der Person ist die Meldung weg. |
+| Bei 320 px Breite war die Seite 12 px zu breit | Die Auswahl «Angemeldet als» wird nie breiter als die Seite. Bei 320, 375, 768, 1024, 1280 und 1920 px gibt es kein horizontales Scrollen. |
+
+Die Kontrolle aller Bewertungskriterien vom 08.12.2026 steht in [fachliche-umsetzung.md](fachliche-umsetzung.md).
 
 ## Ansicht 375 px
 

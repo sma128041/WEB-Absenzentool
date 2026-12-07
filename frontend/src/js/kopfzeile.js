@@ -8,16 +8,22 @@ import { darfErfassen } from './prozess.js';
 import { ROLLE_TEXT } from './konstanten.js';
 
 /**
- * Blendet alle Links zur Seite «Absenz erfassen» aus, wenn die Rolle keine Absenzen erfassen darf.
+ * Zeigt die Links zur Seite «Absenz erfassen» nur, wenn die Rolle Absenzen erfassen darf.
+ * Im HTML sind sie ausgeblendet, damit sie beim Laden nicht kurz für die falsche Rolle erscheinen.
  * @param {{rolle: string}|null} person - die angemeldete Person
  */
-function blendeErfassenAus(person) {
-  if (person === null || darfErfassen(person)) {
-    return;
-  }
+function zeigeErfassenLinks(person) {
   for (const link of document.querySelectorAll('a[href="/erfassen.html"]')) {
-    (link.closest('li') ?? link).hidden = true;
+    (link.closest('li') ?? link).hidden = !darfErfassen(person);
   }
+}
+
+/**
+ * Sagt, ob die Personen für «Angemeldet als» geladen werden konnten.
+ * @returns {boolean} false, wenn die Auswahl leer ist, weil das Backend nicht erreichbar war
+ */
+export function sindPersonenGeladen() {
+  return document.querySelector('#benutzer-select').options.length > 0;
 }
 
 /**
@@ -49,7 +55,7 @@ export async function initialisiereKopfzeile() {
     console.error('Personen konnten nicht geladen werden:', fehler);
   }
 
-  blendeErfassenAus(angemeldet);
+  zeigeErfassenLinks(angemeldet);
 
   // Nach einem Wechsel der Person steht der Fokus wieder auf dem Dropdown (wichtig für die Tastatur)
   if (sollFokusAufPersonenwahl()) {

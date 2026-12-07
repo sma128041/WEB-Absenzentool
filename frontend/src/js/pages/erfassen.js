@@ -4,12 +4,13 @@ import { ladeDaten, sendeDaten } from '../api.js';
 import { fuelleDropdown, zeigeFeldFehler, entferneFeldFehler } from '../darstellung.js';
 import { istGueltigeId, pruefeAbsenzFormular } from '../validierung.js';
 import { darfErfassen, darfBearbeiten, istZustaendig } from '../prozess.js';
-import { initialisiereKopfzeile } from '../kopfzeile.js';
-import { ROLLE, STATUS, ERFASSUNGSSTATUS, MELDUNG } from '../konstanten.js';
+import { initialisiereKopfzeile, sindPersonenGeladen } from '../kopfzeile.js';
+import { merkeHinweis } from '../sitzung.js';
+import { ROLLE, STATUS, ERFASSUNGSSTATUS, MELDUNG, HINWEIS } from '../konstanten.js';
 
 const formular = document.querySelector('#absence-form');
 const knopf = formular.querySelector('button[type="submit"]');
-const erfolgMeldung = document.querySelector('#form-success');
+const ladeMeldung = document.querySelector('#status-message');
 const fehlerMeldung = document.querySelector('#form-error');
 
 const parameterId = new URLSearchParams(window.location.search).get('id');
@@ -88,6 +89,7 @@ const FELD_ID = {
   unterrichtId: 'unterricht',
   datum: 'date',
   lektionen: 'lessons',
+  grund: 'reason',
 };
 
 /**
@@ -129,9 +131,10 @@ function leseDaten() {
 }
 
 /**
- * Schickt die Daten ans Backend (POST beim Erfassen, PUT beim Bearbeiten) und leitet weiter.
- * Meldet das Backend ein Feld, wird dieses Feld markiert.
+ * Schickt die Daten ans Backend (POST beim Erfassen, PUT beim Bearbeiten) und leitet nach dem
+ * Speichern weiter. Meldet das Backend einen Fehler, steht er oben und beim betroffenen Feld.
  * @param {Object} daten - geprüfte Daten aus leseDaten()
+ * @returns {Promise<boolean>} true, wenn gespeichert wurde
  */
 async function sendeAbsenz(daten) {
   const antwort = bearbeitungsModus
@@ -140,10 +143,10 @@ async function sendeAbsenz(daten) {
     : await sendeDaten('/api/absenzen', daten);
 
   if (antwort.ok) {
-    window.location.href = bearbeitungsModus
-      ? `/detail.html?id=${absenzId}&bearbeitet=1`
-      : '/?gespeichert=1';
-    return;
+    // Die nächste Seite zeigt die Bestätigung. replace: «Zurück» führt nicht mehr auf dieses Formular.
+    merkeHinweis(bearbeitungsModus ? HINWEIS.BEARBEITET : HINWEIS.GESPEICHERT);
+    window.location.replace(bearbeitungsModus ? `/detail.html?id=${absenzId}` : '/');
+    return true;
   }
 
   meldeNachAktion(antwort.daten.fehler);
@@ -152,15 +155,19 @@ async function sendeAbsenz(daten) {
     zeigeFeldFehler(feldId, antwort.daten.fehler);
     document.getElementById(feldId).focus();
   }
+  return false;
 }
 
 /**
- * Wird beim Absenden aufgerufen: prüfen, dann speichern. Der Knopf ist solange gesperrt.
+ * Wird beim Absenden aufgerufen: prüfen, dann speichern. Der Knopf ist solange gesperrt,
+ * damit zweimaliges schnelles Absenden keine zweite Anfrage auslöst.
  * @param {SubmitEvent} event - das submit-Ereignis des Formulars
  */
 async function speichereAbsenz(event) {
   event.preventDefault();
-  erfolgMeldung.hidden = true;
+  if (knopf.disabled) {
+    return;
+  }
   fehlerMeldung.hidden = true;
 
   const daten = leseDaten();
@@ -169,12 +176,14 @@ async function speichereAbsenz(event) {
   }
 
   knopf.disabled = true;
+  let gespeichert = false;
   try {
-    await sendeAbsenz(daten);
+    gespeichert = await sendeAbsenz(daten);
   } catch {
     meldeNachAktion(MELDUNG.KEINE_VERBINDUNG);
   } finally {
-    knopf.disabled = false;
+    // Nach dem Speichern bleibt der Knopf gesperrt, bis die nächste Seite geladen ist
+    knopf.disabled = gespeichert;
   }
 }
 
@@ -262,8 +271,8 @@ function zeigeBearbeitungsModus(absenz) {
 }
 
 /**
- * Bereitet das Formular vor (Art der Absenz, Auswahllisten, evtl. Bearbeiten)
- * und verbindet das Absenden mit speichereAbsenz.
+ * Bereitet das Formular vor (Art der Absenz, Auswahllisten, evtl. Bearbeiten), verbindet das
+ * Absenden mit speichereAbsenz und blendet das Formular erst dann ein.
  */
 async function starteFormular() {
   if (!bearbeitungsModus) {
@@ -274,13 +283,15 @@ async function starteFormular() {
     zeigeBearbeitungsModus(absenzZumBearbeiten);
   }
   formular.addEventListener('submit', speichereAbsenz);
+  formular.closest('.card').hidden = false;
 }
 
 // Start der Seite: erst prüfen, ob die Person die Seite benutzen darf, dann das Formular vorbereiten
 let absenzZumBearbeiten = null;
 
 if (person === null) {
-  zeigeFehler(MELDUNG.KEINE_PERSON);
+  // Entweder gibt es die gemerkte Person nicht, oder das Backend ist nicht erreichbar
+  zeigeFehler(sindPersonenGeladen() ? MELDUNG.KEINE_PERSON : MELDUNG.KEINE_VERBINDUNG);
 } else if (!darfErfassen(person)) {
   zeigeFehler('Die Schulleitung kann keine Absenzen erfassen oder bearbeiten.');
 } else {
@@ -291,3 +302,4 @@ if (person === null) {
     await starteFormular();
   }
 }
+ladeMeldung.hidden = true;

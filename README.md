@@ -1,6 +1,9 @@
 # Absenzen-Tool
 
-Webanwendung zum Erfassen, Melden und Entschuldigen von Absenzen – Projekt WEB I an der GIBB, Gruppe Muza, Abu und Sabri.
+Webanwendung zum Erfassen, Melden und Entschuldigen von Absenzen – Projekt WEB I an der GIBB.
+
+- **Projektname:** Absenzen-Tool
+- **Gruppe:** Muza, Abu und Sabri
 
 ## Projekt
 
@@ -26,6 +29,9 @@ Grundlage sind die User Stories und UML-Diagramme in [`docs/spezifikationen/`](d
 | Entwicklungsserver | [Vite](https://vite.dev/) 8 | liefert das Frontend aus und leitet `/api` an das Backend weiter (Proxy) |
 | Backend | [Node.js](https://nodejs.org/) (LTS) mit [Express](https://expressjs.com/) 5 | REST-API mit JSON |
 | Datenbank | SQLite über [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) 13 | Datei `backend/data/absenzen.db`, wird beim ersten Start mit Testdaten erzeugt |
+| Tests | Testrunner von Node.js (`node --test`, ohne zusätzliche Pakete) | 40 automatische Tests für die Regeln, siehe [Bonus](#bonus) |
+
+Es sind keine Frameworks im Einsatz: kein JavaScript-Framework (React, Vue, Angular) und kein CSS-Framework (Bootstrap, Tailwind). Im Browser läuft nur eigenes HTML, CSS und JavaScript. Die einzigen Bibliotheken sind Express und better-sqlite3 im Backend und Vite als Entwicklungsserver.
 
 **Anmeldung (simuliert):** Es gibt kein Passwort. Oben rechts wählt man unter «Angemeldet als» eine Person. Das Frontend merkt sich die Auswahl im `sessionStorage` und schickt die ID bei jeder Anfrage im Header `X-Benutzer-Id` mit. Das Backend liest die Person in der Middleware `ladeBenutzer` und prüft bei jeder Aktion Rolle und Zuständigkeit.
 
@@ -73,6 +79,8 @@ node -v
 git --version
 ```
 
+Nötig ist Node.js 22.12 oder neuer (`node -v` zeigt dann zum Beispiel `v22.12.0` oder `v24.…`). Mit einer älteren Version lassen sich die Pakete nicht installieren.
+
 ### 2. Projekt klonen
 
 ```bash
@@ -107,6 +115,18 @@ Server stoppen: `Ctrl + C`
 
 **Testdaten neu laden:** Backend stoppen, den Ordner `backend/data/` löschen und das Backend wieder starten. Die Datenbank wird dann mit den Testdaten neu erzeugt.
 
+### 5. Automatische Tests starten (freiwillig)
+
+```bash
+cd backend
+npm test
+
+cd ../frontend
+npm test
+```
+
+Die Tests brauchen keinen laufenden Server und keine Datenbank. Am Schluss steht `pass 16` (Backend) und `pass 24` (Frontend).
+
 ## Rollen und Beispielpersonen
 
 Alle Personen sind erfunden und haben kein Passwort. Ist noch niemand gewählt, ist man als Sandra Huber (Schulleitung) angemeldet.
@@ -117,30 +137,38 @@ Alle Personen sind erfunden und haben kein Passwort. Ist noch niemand gewählt, 
 | Noah Keller | Studierende | 25A | eigene Absenzen | wie oben |
 | Mia Schneider | Studierende | 25A | eigene Absenzen | wie oben |
 | Luca Brunner | Studierende | 25B | eigene Absenzen | wie oben |
+| Jana Vogel | Studierende | 25B | eigene Absenzen (hat noch keine) | wie oben |
 | Anna Weber | Dozierende | CYS 25A, WEB 25A, WEB 25B | Absenzen ihres Unterrichts | erfassen, bestätigen, akzeptieren, ablehnen, bearbeiten, löschen |
 | Marco Frei | Dozierende | DTR 25A, LDS 25B | Absenzen seines Unterrichts | wie oben |
 | Sandra Huber | Schulleitung | – | alle Absenzen und Kennzahlen | nur ansehen, filtern und sortieren |
 
-Die Testdaten enthalten 12 Absenzen in allen fünf Status, jede mit passendem Verlauf.
+Die Testdaten enthalten 12 Absenzen in allen fünf Status, jede mit passendem Verlauf. Jana Vogel hat absichtlich keine Absenz: Bei ihr zeigt die Übersicht den Leerzustand «Noch keine Absenzen erfasst.».
+
+**Rolle wechseln:** Oben rechts unter «Angemeldet als» eine andere Person wählen. Die Seite lädt neu und zeigt nur noch, was diese Person sehen und tun darf.
 
 **Kurz ausprobieren:**
 
 1. Als **Lena Meier** die unentschuldigte Absenz vom 03.11.2026 öffnen und mit einer Begründung entschuldigen.
 2. Zu **Anna Weber** wechseln, dieselbe Absenz öffnen und die Entschuldigung akzeptieren. Im Verlauf stehen jetzt drei Einträge.
 3. Als **Sandra Huber** in der Übersicht nach Fach und Status filtern. Die Kennzahlen passen sich an.
+4. Als **Jana Vogel** die leere Übersicht ansehen und eine Absenz im Voraus melden.
 
 ## Daten und Status
 
-**Tabellen** (`backend/db.js`)
+**Datenmodell** (`backend/db.js`, SQLite)
 
-| Tabelle | Inhalt |
-|---|---|
-| `faecher` | Fächer (CYS, DTR, WEB, LDS) |
-| `klassen` | Klassen (25A, 25B, 25C) |
-| `benutzer` | alle Personen mit Rolle; nur Studierende haben eine Klasse |
-| `unterricht` | welche Dozierende welches Fach in welcher Klasse unterrichtet |
-| `absenzen` | Person, Unterricht, Datum, Lektionen (1–10), Status, Grund und Entschuldigung (je höchstens 500 Zeichen) |
-| `verlauf` | jede Statusänderung mit Status, Rolle und Zeitpunkt (lokale Zeit des Servers); wird beim Löschen der Absenz mitgelöscht |
+Jede Tabelle hat eine eindeutige `id` (Primärschlüssel, wird automatisch vergeben). Die Tabellen sind über Fremdschlüssel verknüpft.
+
+| Entität (Tabelle) | Felder | Beziehungen |
+|---|---|---|
+| Fach (`faecher`) | `id`, `fach` (CYS, DTR, WEB, LDS) | – |
+| Klasse (`klassen`) | `id`, `klasse` (25A, 25B, 25C) | – |
+| Person (`benutzer`) | `id`, `vorname`, `nachname`, `email`, `passwort_hash` (leer, es gibt kein Passwort), `rolle`, `klasse_id` | `klasse_id` → `klassen.id` (nur Studierende haben eine Klasse) |
+| Unterricht (`unterricht`) | `id`, `fach_id`, `dozierende_id`, `klasse_id` | `fach_id` → `faecher.id`, `dozierende_id` → `benutzer.id`, `klasse_id` → `klassen.id` |
+| Absenz (`absenzen`) | `id`, `student_id`, `unterricht_id`, `datum`, `lektionen` (1–10), `status`, `grund`, `entschuldigung` (je höchstens 500 Zeichen), `erstellt_am` | `student_id` → `benutzer.id`, `unterricht_id` → `unterricht.id` |
+| Verlauf (`verlauf`) | `id`, `absenz_id`, `status`, `rolle`, `zeitpunkt` (lokale Zeit des Servers) | `absenz_id` → `absenzen.id`; wird beim Löschen der Absenz mitgelöscht |
+
+In Worten: Eine Klasse hat mehrere Studierende. Ein Unterricht ist ein Fach in einer Klasse bei einer Dozentin oder einem Dozenten. Eine Absenz gehört zu genau einer Person und einem Unterricht. Zu jeder Absenz gibt es einen oder mehrere Einträge im Verlauf.
 
 Pro Person, Unterricht und Datum gibt es höchstens eine Absenz (auch bei schnellem Doppelklick).
 
@@ -158,8 +186,8 @@ Pro Person, Unterricht und Datum gibt es höchstens eine Absenz (auch bei schnel
 
 | Von | Nach | Wer | Bedingung |
 |---|---|---|---|
-| – | Gemeldet | Studierende | nur für sich selbst, Datum heute oder später |
-| – | Unentschuldigt | Dozierende | nur im eigenen Unterricht, Person muss in der Klasse sein |
+| – | Gemeldet | Studierende | nur für sich selbst, Datum heute oder später (höchstens ein Jahr im Voraus) |
+| – | Unentschuldigt | Dozierende | nur im eigenen Unterricht, Person muss in der Klasse sein, Datum heute oder früher (höchstens ein Jahr zurück) |
 | Gemeldet | Entschuldigt | Dozierende des Unterrichts | «Bestätigen» |
 | Unentschuldigt | Eingereicht | die betroffene Person | Begründung mit 10 bis 500 Zeichen |
 | Eingereicht | Entschuldigt | Dozierende des Unterrichts | «Entschuldigung akzeptieren» |
@@ -169,52 +197,77 @@ Alle anderen Wechsel, zum Beispiel Abgelehnt → Entschuldigt, blendet die Oberf
 
 ## Abweichungen von der Spezifikation
 
-Grundlage sind die [User Stories](docs/spezifikationen/user-stories.md). An einer Stelle weichen wir bewusst davon ab:
+Grundlage sind die [User Stories](docs/spezifikationen/user-stories.md) und das [Zustandsdiagramm](docs/spezifikationen/diagramme/3_zustand_absenz.png) aus DTR II.
+
+**User Stories:** An einer Stelle weichen wir bewusst davon ab:
 
 | Wo | Spezifikation | Umsetzung | Grund |
 |---|---|---|---|
 | M1.1 Rolle wählen | In der Kopfzeile wird die Rolle gewählt | In der Kopfzeile wird eine **Person** gewählt («Angemeldet als»); die Rolle ergibt sich aus der Person | Ohne Person kann das Backend nicht prüfen, ob es die eigene Absenz oder der eigene Unterricht ist (M6.2, M7.1, M8.1) |
 
+**Zustandsdiagramm:** keine Abweichung. Die fünf Status und die sechs Übergänge des Diagramms stehen genau so in `UEBERGAENGE` (siehe [Daten und Status](#daten-und-status)). Bearbeiten und Löschen ändern den Status nicht.
+
+**Mockup:** *(Offen, bitte von der Gruppe ergänzen: Gab es in DTR II ein Mockup? Wenn ja, hier die Unterschiede zur Umsetzung nennen und begründen. Wenn nein, diesen Satz durch «In DTR II gab es kein Mockup.» ersetzen.)*
+
 An diesen Stellen lässt die Spezifikation etwas offen, und wir haben es so festgelegt:
 
 | Wo | Offen | Festgelegt |
 |---|---|---|
-| M2.2 Datum beim Melden | ob «heute» noch geht | Heute ist erlaubt, gestern nicht |
+| M2.2 Datum beim Melden | ob «heute» noch geht und wie weit im Voraus | Heute ist erlaubt, gestern nicht; höchstens ein Jahr im Voraus |
+| M3 Datum beim Erfassen | welches Datum erlaubt ist | Heute oder früher, höchstens ein Jahr zurück (eine Absenz kann erst erfasst werden, wenn der Unterricht stattgefunden hat) |
+| M3.2 und M3.3 Fehlermeldung | wo die Meldung steht | oben auf der Seite und beim betroffenen Feld (falsche Klasse: Feld «Studierende/r», doppelte Absenz: Feld «Datum») |
 | S2.1 «Offene Entschuldigungen» | welche Status zählen | nur **Eingereicht**, weil nur dort ein Entscheid aussteht |
 | S4.1 Bearbeiten | ob Person und Unterricht änderbar sind | gesperrt; änderbar sind nur Datum, Lektionen und Grund |
 | S5 Löschen | bei welchem Status gelöscht werden darf | bei jedem Status, aber nur durch die Dozierenden des Unterrichts |
 | Status «Eingereicht» | Anzeigetext | heisst in der Oberfläche «Entschuldigung eingereicht» |
 | Angemeldete Person | wo die Auswahl gespeichert wird | im `sessionStorage`: gilt pro Browser-Tab und endet mit dem Tab |
+| M7.2 Leerzustand | – | Die Testdaten enthalten mit Jana Vogel eine Person ohne Absenz, damit sich der Leerzustand direkt prüfen lässt |
 
 ## Bonus
 
-Umgesetzt sind alle Must-Stories (M1–M9) und alle Should-Stories (S1–S5), also auch Filtern und Sortieren, Kennzahlen, Bearbeiten und Löschen.
-
-Zusätzlich zur Spezifikation:
-
-- Feldfehler verschwinden, sobald im Feld getippt wird, und der Fokus springt auf das erste fehlerhafte Feld.
-- Das Backend meldet bei einem Eingabefehler das betroffene Feld mit (`{ fehler, feld }`).
-- Das Datum wird als echtes Datum geprüft (der 30. Februar wird abgelehnt).
-- Grund und Begründung prüft auch das Backend auf Typ und Länge (höchstens 500 Zeichen, wie `maxlength` im Formular).
-- Fehlerantworten des Backends sind immer JSON, auch bei unbekannter Adresse oder ungültigem JSON.
-- Der Leerzustand unterscheidet «Noch keine Absenzen erfasst.» und «Keine Absenzen passen zum Filter.».
-- Unter dem Filter steht, wie viele Absenzen gerade angezeigt werden (zum Beispiel «3 von 12 Absenzen angezeigt»).
-- Alles lässt sich mit der Tastatur bedienen: Skip-Link, gut sichtbarer Fokusrahmen, und nach einer Aktion steht der Fokus auf der Rückmeldung.
-- Testdaten mit allen Status und Verlauf werden beim ersten Start automatisch erzeugt.
+| Nr. | Zusatzleistung | Umgesetzt | Kurzbeschrieb | Wo im Repository |
+|---|---|---|---|---|
+| X1 | Eigenes Backend mit REST-API und persistenter Datenbank | Ja | Node.js mit Express: 10 Adressen unter `/api` (GET, POST, PUT, PATCH, DELETE), Antworten immer als JSON. Die Daten liegen in einer SQLite-Datei und sind nach einem Neustart noch da. Fremdschlüssel, eindeutige Schlüssel und Transaktionen halten die Daten sauber. | `backend/`, Übersicht der API unter [Technik](#technik) |
+| X2 | Anmeldung mit Rollen, serverseitig geprüft | Teilweise | Rolle und Zuständigkeit prüft das Backend bei jeder Anfrage (ohne gültige Person 401, ohne Recht 403). Die Anmeldung selbst ist simuliert: Man wählt eine Person, es gibt kein Passwort. | `backend/middleware/benutzer.js`, `backend/prozess.js`, `backend/routes/absenzen.js` |
+| X3 | Automatisierte Tests, lauffähig im Repository | Ja | 40 Tests mit dem Testrunner von Node.js: Eingabeprüfung, Statusübergänge und Rechte, Filter, Sortierung, Kennzahlen und gleiche Konstanten in Frontend und Backend. Start mit `npm test` in `backend/` und in `frontend/`. | `backend/tests/`, `frontend/tests/` |
+| X4 | Deployment | Nein | – | – |
+| X5 | Weitere Leistung | Ja | Alle fünf Should-Stories sind umgesetzt (verlangt ist die Hälfte). Die ganze Anwendung lässt sich mit der Tastatur bedienen, Lighthouse Accessibility ergibt auf allen drei Seiten 100. Das Backend prüft jede Eingabe selbst noch einmal und meldet das betroffene Feld (`{ fehler, feld }`). | [docs/nachweise](docs/nachweise/README.md) |
 
 Nicht umgesetzt sind die Could-Stories C1 (Anmelden mit E-Mail und Passwort), C2 (Warnung bei Absenzengrenze) und C3 (CSV-Export).
 
 ## Nachweis Basisanforderungen
 
-Für jeden Prüfpunkt steht hier, ob er erfüllt ist und wo der Nachweis liegt. Alle Nachweise liegen im Ordner [docs/nachweise](docs/nachweise/README.md).
+Für jeden Prüfpunkt steht hier, ob er erfüllt ist und wo der Nachweis liegt. Alle Nachweise liegen im Ordner [docs/nachweise](docs/nachweise/README.md). «Suche» heisst: Projektsuche im Editor in `frontend/` und `backend/` (ohne `node_modules`).
 
 | Prüfpunkt | Erfüllt | Nachweis |
 |---|---|---|
+| G1.1 W3C-Validator meldet auf allen Seiten 0 Fehler (Warnungen zulässig) | Ja (Stand 07.12.2026) | 0 Fehler und 0 Warnungen auf allen drei Seiten: [index.html](docs/nachweise/w3c-html-index.png), [erfassen.html](docs/nachweise/w3c-html-erfassen.png), [detail.html](docs/nachweise/w3c-html-detail.png). Am 08.12.2026 wurde das HTML nochmals leicht geändert; die Wiederholung der Prüfung ist unter [W3C](docs/nachweise/README.md#w3c) festgehalten. |
+| G1.2 Jede Seite hat genau ein main und ein h1, keine Überschriftenebene wird übersprungen | Ja | Jede Seite: 1 `main`, 1 `h1`. Reihenfolge der Überschriften: Übersicht h1, h2, h3; Erfassen h1, h2; Details h1, h2. In 12 Zuständen geprüft (alle Rollen, mit Meldungen). |
+| G1.3 Mind. 4 verschiedene semantische Elemente sind sinnvoll eingesetzt | Ja | 8 verschiedene: `header`, `nav`, `main`, `section`, `article`, `footer`, `form`, `table` (Übersicht alle 8, Erfassen und Details je 6). |
+| G1.4 Jedes Eingabefeld hat ein verknüpftes label und einen passenden type | Ja | Alle 15 Felder haben ein `label` mit `for`. Typen: `search` (Name), `date` (Datum), `number` (Lektionen), `radio` (Art der Absenz), dazu `select` und `textarea`. |
+| G1.5 Klickbare Elemente sind button oder a, kein Klick-Handler auf div oder span | Ja | Klick-Handler gibt es nur auf drei `button` (Akzeptieren, Ablehnen, Löschen). Alles andere Klickbare sind Links (`a`) und Formulare mit `button type="submit"`. Suche nach `onclick`: 0 Treffer. |
+| G2.1 Nur externe Stylesheets, die Suche nach style= im HTML ergibt 0 Treffer | Ja | Ein Stylesheet für alle Seiten (`frontend/src/css/style.css`). Suche nach `style=` in den drei HTML-Dateien: 0 Treffer. Kein `<style>`-Block, kein `.style` im JavaScript. |
+| G2.2 Mind. 5 Custom Properties für Farben, Abstände oder Schrift definiert und verwendet | Ja | 34 Custom Properties in `:root` (Farben, Abstände, Schrift, Radius, Schatten). Alle werden verwendet, zusammen 154 Mal `var(--…)`. |
+| G2.3 Seitenlayout mit Grid oder Flexbox, kein float und keine absolute Positionierung für das Layout | Ja | `display: flex` 15 Mal, `display: grid` 6 Mal. Suche nach `float`: 0 Treffer. `position: absolute` nur in `.visually-hidden` und `.skip-link` (Hilfen für Screenreader und Tastatur, kein Layout). |
+| G2.4 Kein !important im gesamten CSS | Ja | Suche nach `!important`: 0 Treffer. |
+| G2.5 Gleiche Komponenten (Buttons, Formularfelder, Karten) sehen auf allen Seiten gleich aus | Ja | Alle Seiten benutzen dieselben Klassen aus einem Stylesheet (`.btn`, `.card`, `.form-field`, `.alert`, `.badge`). Die berechneten Stile von Knöpfen, Karten, Formularfeldern, Meldungen, Badges, Kopf- und Fusszeile wurden im Browser auf allen Seiten verglichen: überall gleich. |
+| G3.1 viewport-Meta-Tag ist gesetzt | Ja | `<meta name="viewport" content="width=device-width, initial-scale=1">` in allen drei HTML-Dateien (Zeile 5). |
+| G3.2 Bei 375 px Breite entsteht auf keiner Seite horizontales Scrollen | Ja | Screenshots bei 375 px: [Übersicht](docs/nachweise/375px-uebersicht.png), [Erfassen](docs/nachweise/375px-erfassen-mit-feldfehlern.png), [Details](docs/nachweise/375px-detail.png). Gemessen in 12 Zuständen (alle Seiten und Rollen, mit Fehlermeldungen), auch bei 320, 768, 1024, 1280 und 1920 px: Die Seite ist nie breiter als der Bildschirm. |
+| G3.3 Mind. eine Media Query bewirkt einen sinnvollen Layoutwechsel | Ja | Mobile First mit zwei Media Queries (`min-width: 48rem` und `64rem`): Kennzahlen 1 → 3 Spalten, Filter 1 → 2 → 5 Spalten, Formular 1 → 2 Spalten, Detailseite 1 → 2 Spalten. |
+| G3.4 Die Navigation ist bei 375 px vollständig bedienbar | Ja | Logo, «Angemeldet als» und beide Links stehen bei 375 px untereinander im Bild und lassen sich antippen (getestet: Seite wechseln, Person wechseln), siehe [Screenshot](docs/nachweise/375px-uebersicht.png). |
+| G3.5 Listen und Tabellen sind bei 375 px lesbar (Umbruch, Scroll-Container oder Kartenansicht) | Ja | Die Tabelle liegt in einem Scroll-Container (`.table-wrap` mit `overflow-x: auto`): Sie scrollt in ihrem Rahmen, die Seite nicht. Schrift 16 px, kein Text abgeschnitten. Angaben und Verlauf der Detailseite brechen um, siehe [Screenshot](docs/nachweise/375px-detail.png). |
+| G4.1 Beim vollständigen Prozessdurchlauf zeigt die Konsole keine Fehler aus eigenem Code | Ja | Ganzer Prozess in allen Rollen mit offener Konsole: 0 Fehler, 0 Warnungen, [Screenshot](docs/nachweise/konsole-nach-prozessdurchlauf.png). |
+| G4.2 Nur const und let, kein var und keine Inline-Handler (onclick= im HTML) | Ja | Suche nach `var ` im JavaScript: 0 Treffer. Suche nach `onclick` und anderen `on…=` im HTML: 0 Treffer. ESLint-Regel `no-var`: 0 Probleme. |
+| G4.3 Vergleiche ausschliesslich mit === und !==, kein == und kein != | Ja | Suche nach `==` und `!=` ohne drittes Zeichen: 0 Treffer. ESLint-Regel `eqeqeq`: 0 Probleme. |
+| G4.4 Keine Funktion ist länger als 40 Zeilen | Ja | 124 Funktionen gezählt, die längste hat 38 Zeilen (`initialisiereKopfzeile` in `kopfzeile.js`), siehe [Codequalität](docs/nachweise/codequalitaet.md). |
+| G4.5 Benutzereingaben werden mit textContent oder createElement ausgegeben, nicht ungefiltert mit innerHTML | Ja | Suche nach `innerHTML`, `outerHTML`, `insertAdjacentHTML` und `document.write`: 0 Treffer. Ausgegeben wird mit `textContent`, `createElement` und einer `<template>`-Vorlage. |
 | G5.1 Lighthouse Accessibility ergibt auf der Startseite mind. 80 Punkte | Ja | 100 Punkte, [Lighthouse-Bericht der Startseite](docs/nachweise/lighthouse-uebersicht.png) |
 | G5.2 Der Kernprozess ist vollständig mit der Tastatur bedienbar | Ja | Tastaturtest ohne Maus in allen Rollen (melden, erfassen, bearbeiten, entschuldigen, beurteilen, löschen, filtern), [Protokoll](docs/nachweise/usability-barrierefreiheit.md#g52-tastaturtest-ohne-maus) |
 | G5.3 Der Fokus ist jederzeit sichtbar (kein outline none ohne Ersatz) | Ja | Suche nach `outline: none` ergibt 0 Treffer. Fokusrahmen 3 px mit Kontrast über 12 : 1 an allen 268 geprüften Tab-Halten, [Screenshot](docs/nachweise/tastatur-fokus-filter.png) |
 | G5.4 Alle informativen Bilder und Icons haben einen alt-Text oder ein aria-label | Ja | Die Seiten haben keine informativen Bilder. Zierzeichen (Logo, Pfeil, Plus, Stern) sind mit `aria-hidden` versteckt, alle Felder haben ein Label, die Links «Details» ein `aria-label`, siehe [Prüfung](docs/nachweise/usability-barrierefreiheit.md#g54-bilder-icons-und-namen) |
 | G5.5 Nach jeder Aktion erscheint eine sichtbare Rückmeldung (Bestätigung, Fehler, Status) | Ja | [Tabelle aller Aktionen mit ihrer Rückmeldung](docs/nachweise/usability-barrierefreiheit.md#g55-rückmeldung-nach-jeder-aktion), [Screenshot bei 375 px](docs/nachweise/tastatur-rueckmeldung-375px.png) |
+
+Wie die fachlichen Kriterien (User Stories, Statusübergänge, Validierung) geprüft wurden, steht in [docs/nachweise/fachliche-umsetzung.md](docs/nachweise/fachliche-umsetzung.md).
 
 ## Struktur
 
@@ -222,7 +275,7 @@ Für jeden Prüfpunkt steht hier, ob er erfüllt ist und wo der Nachweis liegt. 
 WEB-Absenzentool/
 ├── README.md
 ├── backend/
-│   ├── package.json           Abhängigkeiten und Scripts (npm run dev)
+│   ├── package.json           Abhängigkeiten und Scripts (npm run dev, npm test)
 │   ├── server.js              Express-Server, bindet die Routen ein (Port 3000)
 │   ├── db.js                  Tabellen anlegen und Testdaten einfügen
 │   ├── konstanten.js          Status, Rollen, Übergänge, Grenzwerte
@@ -236,19 +289,21 @@ WEB-Absenzentool/
 │   │   ├── unterricht.js      Unterricht der angemeldeten Person
 │   │   ├── faecher.js         Fächer
 │   │   └── klassen.js         Klassen
+│   ├── tests/                 automatische Tests für validierung.js und prozess.js
 │   └── data/                  SQLite-Datei (nicht im Repository)
 ├── frontend/
-│   ├── package.json           Abhängigkeiten und Scripts (npm run dev)
+│   ├── package.json           Abhängigkeiten und Scripts (npm run dev, npm test)
 │   ├── vite.config.js         Proxy /api → Backend, Build mit drei Seiten
 │   ├── index.html             Übersicht mit Kennzahlen, Filter und Liste
 │   ├── erfassen.html          Absenz erfassen, melden oder bearbeiten
 │   ├── detail.html            Angaben, Aktionen und Verlauf einer Absenz
 │   ├── public/favicon.svg     Symbol im Browser-Tab
+│   ├── tests/                 automatische Tests für validierung.js, prozess.js, filter.js, konstanten.js
 │   └── src/
 │       ├── css/style.css      Gestaltung aller Seiten
 │       └── js/
 │           ├── api.js         ladeDaten, sendeDaten (mit Header X-Benutzer-Id)
-│           ├── sitzung.js     angemeldete Person im sessionStorage
+│           ├── sitzung.js     angemeldete Person und Hinweis für die nächste Seite (sessionStorage)
 │           ├── kopfzeile.js   Dropdown «Angemeldet als»
 │           ├── konstanten.js  Status, Rollen, Übergänge, Anzeigetexte, Meldungen
 │           ├── prozess.js     Regeln: darfErfassen, darfWechseln, darfBearbeiten
@@ -266,6 +321,8 @@ WEB-Absenzentool/
 
 **Aufteilung im Code:** Datenzugriff (`api.js`, `sitzung.js`), Regeln (`prozess.js`, `validierung.js`, `filter.js`) und Darstellung (`darstellung.js`, `kopfzeile.js`) sind getrennte Module. Die drei Dateien in `pages/` verbinden sie. Statuswerte und Rollen stehen nur in den beiden `konstanten.js`. Die Einzelheiten stehen in [docs/nachweise/codearchitektur.md](docs/nachweise/codearchitektur.md).
 
+**So hängen die Module zusammen** (am Beispiel «Absenz erfassen»): `pages/erfassen.js` liest das Formular, lässt die Werte von `validierung.js` prüfen und zeigt Fehler mit `darstellung.js` beim Feld an. Stimmt alles, schickt `api.js` die Daten mit `fetch` an `POST /api/absenzen`. Im Backend liest `middleware/benutzer.js` die Person, `routes/absenzen.js` lässt die Eingaben von `validierung.js` und die Rechte von `prozess.js` prüfen und speichert über `db.js`. Die Antwort geht als JSON zurück, und die Übersicht zeigt die Bestätigung.
+
 ## Aufgaben
 
 Die Arbeit ist in einer gemeinsamen To-do-Liste aufgeteilt. Die Tabelle zeigt, wer wofür zuständig ist.
@@ -274,7 +331,7 @@ Die Arbeit ist in einer gemeinsamen To-do-Liste aufgeteilt. Die Tabelle zeigt, w
 |---|---|---|---|
 | Backend | Server und Datenbank aufgesetzt, Tabellen, erste Routen (Fächer, Klassen, Benutzer, Unterricht, GET und POST `/api/absenzen`) | Konstanten, Middleware `ladeBenutzer`, Filter nach Rolle, `fach_id` in GET `/api/absenzen`, Routen GET `/:id`, PATCH `/status`, PUT und DELETE | Testdaten in `db.js`, Prüfungen mit `{ fehler, feld }`, Datum beim Melden prüfen |
 | Frontend | HTML- und CSS-Grundgerüst, `api.js`, Erfassen-Formular, Übersicht lädt die Liste | Konstanten, `sitzung.js`, Kopfzeile «Angemeldet als», Detailseite mit Aktionen und Verlauf, Erfassen je Rolle, Bearbeiten-Modus | `filter.js`, Übersicht mit Filter, Sortierung, Kennzahlen und Leerzustand, `validierung.js`, Feldfehler, Löschen-Knopf |
-| Qualität | – | – | Aufräumen (JSDoc, Funktionslänge, verbotene Muster), Codearchitektur (Module, Konstanten, gemeinsame Funktionen), Gesamttest, Nachweise, Test von null |
+| Qualität | – | – | Aufräumen (JSDoc, Funktionslänge, verbotene Muster), Codearchitektur (Module, Konstanten, gemeinsame Funktionen), Usability und Barrierefreiheit, automatische Tests (`npm test`), Gesamttest, Kontrolle aller Bewertungskriterien, Nachweise, Test von null |
 | Dokumentation | Installationsanleitung, Spezifikationen im Repository | Nachweisordner | README |
 
 Das Grundgerüst aus Oktober und November wurde über Sabris Konto `sma128041` committet. Seit Dezember committen Muza und Abu ihre Teile selbst.
@@ -286,21 +343,36 @@ Hinweise zu einzelnen Commits von Abu:
 
 ## KI-Deklaration
 
-Wir haben KI-Werkzeuge eingesetzt. Die Tabelle zeigt, wer welches Werkzeug wofür benutzt hat.
+Wir haben KI-Werkzeuge eingesetzt. Die Tabelle zeigt pro Bereich, ob und wofür, und wie wir das Ergebnis geprüft haben.
 
-| Wer | Werkzeug | Wofür |
-|---|---|---|
-| Abu | Claude (Anthropic) | Code, automatische Tests im Browser und README-Texte für die Aufgaben in Abus Spalte oben. Abu hat sich die Änderungen zeigen und erklären lassen und sie selbst committet. |
-| Sabri | KI laut Commit-Meldungen (*Werkzeug bitte ergänzen*) | HTML- und CSS-Grundgerüst, Ordnerstruktur des Frontends |
-| Muza | *(bitte ergänzen)* | *(bitte ergänzen)* |
+| Bereich | KI eingesetzt? | Wofür | Wie das Ergebnis geprüft wurde |
+|---|---|---|---|
+| HTML | Ja | Sabri: Grundgerüst der drei Seiten (KI laut Commit-Meldungen). Abu mit Claude (Anthropic): Rückmeldungen, Feldfehler, Leerzustand, Barrierefreiheit (Labels, `aria`-Attribute, Skip-Link). | W3C-Validator, Lighthouse, Tastaturtest ohne Maus, Durchspielen im Browser in allen Rollen |
+| CSS | Ja | Sabri: Grundgerüst des Stylesheets (KI laut Commit-Meldungen). Abu mit Claude: Fokusrahmen, Kontraste, Ansicht bei 375 px, einheitliche Formularfelder. | W3C CSS-Validator, Vergleich der Seiten bei 375, 768 und 1280 px, Kontraste nachgemessen |
+| JavaScript | Ja | Abu mit Claude: `filter.js`, `validierung.js`, Übersicht mit Filter, Sortierung und Kennzahlen, Feldfehler, Aufteilung in Module, JSDoc, automatische Tests. | ESLint, automatische Tests (`npm test`), Tests im Browser in allen Rollen, Konsole ohne Fehler |
+| Daten | Ja | Abu mit Claude: Testdaten in `db.js` (12 Absenzen in allen Status mit Verlauf, erfundene Personen). | Kennzahlen von Hand nachgerechnet, Verlauf jeder Absenz mit ihrem Status verglichen, Kontrolle auf echte Namen und Passwörter |
+| Backend | Ja | Abu mit Claude: Eingabeprüfung mit `{ fehler, feld }`, Datumsregeln, Aufteilung in `validierung.js` und `prozess.js`, automatische Tests. | automatische Tests, alle Statusübergänge mit allen Personen über die API probiert, Anfragen mit falschen Werten |
+
+Abu hat sich die Änderungen von Claude zeigen und erklären lassen und sie selbst committet. Die Texte in diesem README und im Ordner `docs/nachweise` sind ebenfalls mit Claude entstanden.
+
+*(Offen, bitte ergänzen: Sabri – welches KI-Werkzeug, wofür genau und wie geprüft. Muza – ob, womit und wofür KI eingesetzt wurde und wie das Ergebnis geprüft wurde.)*
 
 ## Quellen
 
-- Express 5: <https://expressjs.com/>
-- better-sqlite3: <https://github.com/WiseLibs/better-sqlite3>
-- SQLite: <https://sqlite.org/docs.html>
-- Vite: <https://vite.dev/>
-- Node.js: <https://nodejs.org/docs/latest/api/>
+| Was | Quelle | Lizenz |
+|---|---|---|
+| Express 5 (Bibliothek für das Backend) | <https://expressjs.com/> | MIT |
+| better-sqlite3 13 (Bibliothek für den Zugriff auf SQLite) | <https://github.com/WiseLibs/better-sqlite3> | MIT |
+| SQLite (Datenbank, in better-sqlite3 enthalten) | <https://sqlite.org/> | Public Domain |
+| Vite 8 (Entwicklungsserver, nur für die Entwicklung) | <https://vite.dev/> | MIT |
+| Node.js (Laufzeit und Testrunner) | <https://nodejs.org/> | MIT |
+| Schriften | keine eigenen Schriftdateien, es wird die Systemschrift des Geräts verwendet (`system-ui`) | – |
+| Bilder und Icons | keine fremden Bilder oder Icons. Das Symbol im Browser-Tab (`frontend/public/favicon.svg`, Kreis mit dem Buchstaben A) ist selbst erstellt, mit Claude. Pfeil, Plus und Stern sind Textzeichen. | – |
+| Fremder Code | kein kopierter Code aus anderen Projekten. Weitere Pakete in `node_modules` kommen als Abhängigkeiten von Express, better-sqlite3 und Vite mit (Lizenzen laut `package-lock.json`: MIT, ISC, BSD-3-Clause, Apache-2.0, MPL-2.0). | – |
+
+Zum Nachschlagen:
+
 - MDN Web Docs (HTML, CSS, JavaScript, `FormData`, `fetch`, `aria-invalid`): <https://developer.mozilla.org/de/>
+- Dokumentation von Node.js (Testrunner): <https://nodejs.org/docs/latest/api/test.html>
 - Unterlagen des Moduls WEB I an der GIBB
 - KI: siehe [KI-Deklaration](#ki-deklaration)
