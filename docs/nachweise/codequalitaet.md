@@ -29,11 +29,11 @@ ESLint-Regeln der Prüfung: `no-var`, `eqeqeq`, `prefer-const`, `no-unused-vars`
 
 ## Kontrolle nach dem Aufräumen und dem Gesamttest
 
-Nach den Änderungen wurden alle automatischen Tests wiederholt (Playwright in Chrome und direkte Anfragen ans Backend, nicht Teil des Repositories). Alle 170 Prüfungen sind bestanden:
+Nach den Änderungen wurden alle automatischen Tests wiederholt (Playwright in Chrome und direkte Anfragen ans Backend, nicht Teil des Repositories). Alle 178 Prüfungen sind bestanden:
 
 | Bereich | Prüfungen |
 |---|---|
-| Behobene Fehler aus dem Gesamttest (Uhrzeit, Leerzustand, Textlängen, JSON-Fehler), siehe [gesamttest.md](gesamttest.md) | 44 |
+| Behobene Fehler aus dem Gesamttest (Uhrzeit, Leerzustand, Textlängen, JSON-Fehler, Detailseite), siehe [gesamttest.md](gesamttest.md) | 52 |
 | Gesamttest: ganzer Ablauf in allen Rollen | 33 |
 | Formular und Validierung (Frontend und Backend) | 27 |
 | Übersicht: Filter, Sortierung, Kennzahlen, Leerzustand | 19 |

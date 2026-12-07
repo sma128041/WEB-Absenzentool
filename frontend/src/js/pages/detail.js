@@ -50,6 +50,7 @@ function formatiereZeitpunkt(zeitpunkt) {
 
 /**
  * Setzt die Angaben der Absenz in die Felder der Seite.
+ * Grund (beim Erfassen oder Melden) und Entschuldigung (von Studierenden eingereicht) stehen getrennt.
  * @param {Object} absenz - die Absenz vom Backend
  */
 function zeigeAngaben(absenz) {
@@ -57,7 +58,8 @@ function zeigeAngaben(absenz) {
   document.querySelector('#detail-subject').textContent = `${absenz.fach} (${absenz.klasse})`;
   document.querySelector('#detail-date').textContent = formatiereDatum(absenz.datum);
   document.querySelector('#detail-lessons').textContent = absenz.lektionen;
-  document.querySelector('#detail-excuse').textContent = absenz.entschuldigung ?? absenz.grund ?? '–';
+  document.querySelector('#detail-reason').textContent = absenz.grund ?? '–';
+  document.querySelector('#detail-excuse').textContent = absenz.entschuldigung ?? '–';
 
   const badge = document.querySelector('#detail-status');
   badge.textContent = STATUS_TEXT[absenz.status];

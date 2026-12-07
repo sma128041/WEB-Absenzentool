@@ -34,7 +34,7 @@ Der ganze Ablauf wurde in allen Rollen über die Oberfläche durchgespielt (auto
 
 ## Gefundene und behobene Fehler
 
-Der normale Ablauf lief ohne Fehler. Bei einer zweiten Kontrolle mit Grenzfällen (leere Datenbank, sehr lange Texte, falsche Datentypen, kaputte Anfragen direkt ans Backend) sind vier Fehler aufgefallen. Alle vier sind behoben.
+Der normale Ablauf lief ohne Fehler. Bei einer zweiten Kontrolle mit Grenzfällen (leere Datenbank, sehr lange Texte, falsche Datentypen, kaputte Anfragen direkt ans Backend) und beim Durchklicken der Detailseite sind fünf Fehler aufgefallen. Alle fünf sind behoben.
 
 | Nr. | Fehler | Ursache | Behebung |
 |---|---|---|---|
@@ -42,19 +42,19 @@ Der normale Ablauf lief ohne Fehler. Bei einer zweiten Kontrolle mit Grenzfälle
 | 2 | Ohne Absenzen stand bei der Schulleitung der kaputte Satz «Über kannst du die erste Absenz eintragen.» | Der Link mitten im Satz wird für die Schulleitung ausgeblendet | Neuer Text «Sobald eine Absenz erfasst ist, erscheint sie hier.», der Link steht dahinter (`frontend/index.html`) |
 | 3 | Das Backend prüfte Grund und Begründung nicht auf Typ und Länge: 20 000 Zeichen wurden gespeichert, eine Zahl wurde als Text gespeichert, ein Objekt ergab den Status 500 | Die Prüfung gab es nur im Formular (`maxlength="500"`) | `MAX_TEXTLAENGE = 500` in `backend/konstanten.js`; das Backend lehnt falsche Werte mit 400 und `{ fehler, feld }` ab und entfernt Leerzeichen am Rand |
 | 4 | Bei ungültigem JSON oder einer unbekannten API-Adresse kam eine HTML-Fehlerseite von Express | Es gab keine eigene Fehlerbehandlung | `backend/server.js` antwortet mit JSON: 404 «Diese Adresse gibt es nicht.», 400 bei unlesbarer Anfrage, 500 bei einem Fehler im Server |
+| 5 | Die Detailseite zeigte den Grund unter der Überschrift «Entschuldigung»; gab es beides, war nur die Entschuldigung sichtbar | Es gab nur ein Feld für beide Texte | Zwei getrennte Felder «Grund / Bemerkung» und «Entschuldigung» (`frontend/detail.html`, `frontend/src/js/pages/detail.js`) |
 
 **Kontrolle nach der Behebung**
 
-- 44 neue automatische Prüfungen zu den vier Fehlern, alle bestanden (zum Beispiel: Grund mit 500 Zeichen wird gespeichert, mit 501 abgelehnt; Uhrzeit weicht höchstens eine Minute von der Uhr ab; Leerzustand in allen drei Rollen).
-- Alle bisherigen Tests wiederholt: zusammen 170 Prüfungen bestanden, siehe [codequalitaet.md](codequalitaet.md).
-- Auf dem Laptop mit dem echten Backend (Windows, Express, better-sqlite3) nachgeprüft: 26 Anfragen ans Backend und 16 Prüfungen über die Oberfläche, alle bestanden. Die Testabsenzen wurden danach wieder gelöscht.
+- 52 neue automatische Prüfungen zu den fünf Fehlern, alle bestanden (zum Beispiel: Grund mit 500 Zeichen wird gespeichert, mit 501 abgelehnt; Uhrzeit weicht höchstens eine Minute von der Uhr ab; Leerzustand in allen drei Rollen; Grund und Entschuldigung stehen getrennt).
+- Alle bisherigen Tests wiederholt: zusammen 178 Prüfungen bestanden, siehe [codequalitaet.md](codequalitaet.md).
+- Auf dem Laptop mit dem echten Backend (Windows, Express, better-sqlite3) nachgeprüft: 26 Anfragen ans Backend und 16 Prüfungen über die Oberfläche, alle bestanden. Die Detailseite wurde mit allen 12 Testabsenzen und mit einer Absenz geprüft, die Grund und Entschuldigung hat. Die Testabsenzen wurden danach wieder gelöscht.
 
 ## Bekannte Punkte (nicht geändert)
 
 | Punkt | Einschätzung |
 |---|---|
 | Dozierende können eine unentschuldigte Absenz auch für ein Datum in der Zukunft erfassen | Die Spezifikation verlangt die Datumsprüfung nur beim Melden (M2.2) |
-| Hat eine Absenz einen Grund und eine Entschuldigung, zeigt die Detailseite nur die Entschuldigung | Der Grund bleibt in der Datenbank gespeichert, nur die Anzeige fehlt |
 | Die Meldung «gespeichert» oder «gelöscht» erscheint nach dem Neuladen der Seite noch einmal | Der Hinweis steht in der Adresse (`?gespeichert=1`); kein falsches Verhalten, nur unschön |
 | Bei 320 px Breite ist die Seite 12 px zu breit | Verlangt sind 375 px, dort passt alles |
 
