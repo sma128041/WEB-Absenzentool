@@ -3,12 +3,13 @@
 Webanwendung zum Erfassen, Melden und Entschuldigen von Absenzen – Projekt WEB I an der GIBB.
 
 - **Projektname:** Absenzen-Tool
-- **Gruppe:** Muza, Abu und Sabri
+- **Gruppe:** Absenzentool
+- **Mitglieder:** Sabri Mahdi, Abubakar Amiin, Muzamil Abukar
 - **Online ausprobieren:** <https://absenzen-tool.onrender.com> (der erste Aufruf kann bis zu einer Minute dauern, siehe [Deployment](#deployment))
 
 ## Projekt
 
-Im Unterricht fehlen immer wieder Studierende. Heute laufen Meldungen, Entschuldigungen und Entscheide über E-Mail und Papier, und niemand hat den Überblick. Das Absenzen-Tool sammelt alles an einem Ort:
+Heute führt jede Dozentin und jeder Dozent pro Fach eine eigene Excel-Liste. Absenzen werden über Teams, per Telefon oder mündlich über Mitstudierende gemeldet. Dadurch wird eine Absenz schnell bei der falschen Person eingetragen, und niemand hat eine zentrale Sicht. Das Absenzen-Tool ersetzt alle Excel-Listen und Meldekanäle durch eine einzige Anwendung:
 
 - **Studierende** melden eine geplante Absenz im Voraus und entschuldigen eine unentschuldigte Absenz mit einer Begründung.
 - **Dozierende** erfassen Absenzen in ihrem Unterricht, bestätigen Meldungen und akzeptieren oder lehnen Entschuldigungen ab. Falsch erfasste Absenzen können sie bearbeiten oder löschen.
@@ -21,6 +22,7 @@ Grundlage sind die User Stories und UML-Diagramme in [`docs/spezifikationen/`](d
 - [User Stories](docs/spezifikationen/user-stories.md) (Must M1–M9, Should S1–S5, Could C1–C3)
 - [UML-Diagramme](docs/spezifikationen/UML_Diagramme_Absenzen-Tool.pdf): Use Case, Aktivität, Zustand, Sequenz (einzeln als Bilder in [`diagramme/`](docs/spezifikationen/diagramme/))
 - [Digital Transformation Canvas](docs/spezifikationen/digital-transformation-canvas.png)
+- [Mockup](docs/spezifikationen/mockup.png): Wireframes der drei Seiten (nachträglich erstellt, siehe [Abweichungen](#abweichungen-von-der-spezifikation))
 
 ## Technik
 
@@ -224,7 +226,7 @@ Grundlage sind die [User Stories](docs/spezifikationen/user-stories.md) und das 
 
 **Zustandsdiagramm:** keine Abweichung. Die fünf Status und die sechs Übergänge des Diagramms stehen genau so in `UEBERGAENGE` (siehe [Daten und Status](#daten-und-status)). Bearbeiten und Löschen ändern den Status nicht.
 
-**Mockup:** *(Offen, bitte von der Gruppe ergänzen: Gab es in DTR II ein Mockup? Wenn ja, hier die Unterschiede zur Umsetzung nennen und begründen. Wenn nein, diesen Satz durch «In DTR II gab es kein Mockup.» ersetzen.)*
+**Mockup:** In DTR II gab es kein Mockup. Im Modul WEB I haben wir nachträglich ein [Mockup](docs/spezifikationen/mockup.png) mit Wireframes der drei Seiten und der Übersicht bei 375 px erstellt (mit Claude, siehe [KI-Deklaration](#ki-deklaration)). Es zeigt den Aufbau der umgesetzten Anwendung. Abweichungen dazu gibt es deshalb keine.
 
 An diesen Stellen lässt die Spezifikation etwas offen, und wir haben es so festgelegt:
 
@@ -353,7 +355,7 @@ WEB-Absenzentool/
 │               ├── erfassen.js     Einstiegspunkt Erfassen und Bearbeiten
 │               └── detail.js       Einstiegspunkt der Detailseite
 └── docs/
-    ├── spezifikationen/       User Stories, UML-Diagramme, Canvas
+    ├── spezifikationen/       User Stories, UML-Diagramme, Canvas, Mockup
     └── nachweise/             Nachweise (Screenshots, Prüfberichte)
 ```
 
@@ -385,15 +387,28 @@ Wir haben KI-Werkzeuge eingesetzt. Die Tabelle zeigt pro Bereich, ob und wofür,
 
 | Bereich | KI eingesetzt? | Wofür | Wie das Ergebnis geprüft wurde |
 |---|---|---|---|
-| HTML | Ja | Sabri: Grundgerüst der drei Seiten (KI laut Commit-Meldungen). Abu mit Claude (Anthropic): Rückmeldungen, Feldfehler, Leerzustand, Barrierefreiheit (Labels, `aria`-Attribute, Skip-Link). | W3C-Validator, Lighthouse, Tastaturtest ohne Maus, Durchspielen im Browser in allen Rollen |
-| CSS | Ja | Sabri: Grundgerüst des Stylesheets (KI laut Commit-Meldungen). Abu mit Claude: Fokusrahmen, Kontraste, Ansicht bei 375 px, einheitliche Formularfelder. | W3C CSS-Validator, Vergleich der Seiten bei 375, 768 und 1280 px, Kontraste nachgemessen |
+| HTML | Ja | Sabri mit Claude: Grundgerüst der drei Seiten (siehe unten). Abu mit Claude (Anthropic): Rückmeldungen, Feldfehler, Leerzustand, Barrierefreiheit (Labels, `aria`-Attribute, Skip-Link). | W3C-Validator, Lighthouse, Tastaturtest ohne Maus, Durchspielen im Browser in allen Rollen |
+| CSS | Ja | Sabri mit Claude: Grundgerüst des Stylesheets (siehe unten). Abu mit Claude: Fokusrahmen, Kontraste, Ansicht bei 375 px, einheitliche Formularfelder. | W3C CSS-Validator, Vergleich der Seiten bei 375, 768 und 1280 px, Kontraste nachgemessen |
 | JavaScript | Ja | Abu mit Claude: `filter.js`, `validierung.js`, Übersicht mit Filter, Sortierung und Kennzahlen, Feldfehler, Aufteilung in Module, JSDoc, automatische Tests. | ESLint, automatische Tests (`npm test`), Tests im Browser in allen Rollen, Konsole ohne Fehler |
 | Daten | Ja | Abu mit Claude: Testdaten in `db.js` (12 Absenzen in allen Status mit Verlauf, erfundene Personen). | Kennzahlen von Hand nachgerechnet, Verlauf jeder Absenz mit ihrem Status verglichen, Kontrolle auf echte Namen und Passwörter |
 | Backend | Ja | Abu mit Claude: Eingabeprüfung mit `{ fehler, feld }`, Datumsregeln, Aufteilung in `validierung.js` und `prozess.js`, automatische Tests, Deployment bei Render (`render.yaml`, Ausliefern des gebauten Frontends in `server.js`). | automatische Tests, alle Statusübergänge mit allen Personen über die API probiert, Anfragen mit falschen Werten, veröffentlichte Seite im Browser durchgespielt |
 
 Abu hat sich die Änderungen von Claude zeigen und erklären lassen und sie selbst committet. Die Texte in diesem README und im Ordner `docs/nachweise` sind ebenfalls mit Claude entstanden.
 
-*(Offen, bitte ergänzen: Sabri – welches KI-Werkzeug, wofür genau und wie geprüft. Muza – ob, womit und wofür KI eingesetzt wurde und wie das Ergebnis geprüft wurde.)*
+**Sabri** (Claude von Anthropic)
+
+| Bereich | Wofür | Wie das Ergebnis geprüft wurde |
+|---|---|---|
+| HTML und CSS | Grundgerüst der drei Seiten und das gemeinsame Stylesheet mit Claude erstellt. Später die Pfade und die Einbindung der Skripte für Vite angepasst. | Seiten im Browser bei 375 und 1280 px angeschaut, Suche nach `style=` und `!important` |
+| Projektaufbau | Anleitung für Vite und Express, `vite.config.js` (drei Seiten, Proxy für `/api`), `.gitignore`, Installationsanleitung im README | Frontend und Backend lokal gestartet, Proxy mit `/api/health` getestet, Anleitung auf dem eigenen Rechner durchgespielt |
+| Datenbank | `db.js`: Aufbau und Tabelle `faecher` mit Erklärungen von Claude selbst geschrieben. Die Tabellen `klassen`, `unterricht` und `absenzen` selbst entworfen und von Claude korrigieren lassen. Den Umbau auf eine Tabelle `benutzer` mit Rolle und die Tabelle `verlauf` hat Claude geschrieben. | Backend gestartet, Fehlermeldungen (Syntax, SQL, Fremdschlüssel) selbst nachverfolgt |
+| Backend-Routen | Aufbau mit dem Express-Router von Claude erklärt, `faecher.js` und `klassen.js` nach diesem Muster. Rollenfilter in `benutzer.js` mit Claude. `POST /api/absenzen` (Prüfung, Transaktion mit Verlauf, Fehlerbehandlung) auf Basis eines eigenen Entwurfs von Claude überarbeitet. `GET /api/absenzen` mit `JOIN` und `unterricht.js` von Claude. | Anfragen im Browser und in der Konsole geschickt, auch mit falschen Werten und doppelten Absenzen |
+| Frontend-JavaScript | Erste Versionen von `api.js`, `darstellung.js` (Dropdowns, Tabellenzeilen aus der Vorlage), Formular in `erfassen.js` und Liste in `uebersicht.js` mit Claude | Im Browser durchgespielt, Konsole auf Fehler geprüft |
+| Spezifikation | User Stories, UML-Diagramme (Use Case, drei Aktivitätsdiagramme, Zustand, Sequenz) und das nachträgliche Mockup von Claude erstellt, auf Grundlage unseres Canvas und des Codes | Diagramme und User Stories mit dem Canvas und der Umsetzung abgeglichen |
+
+Claude hat mir ausserdem die Konzepte erklärt (Module, Proxy, `fetch`, SQL, Router) und bei der Fehlersuche geholfen. Die Erklärungen habe ich nachvollzogen, viele Teile selbst eingetippt und angepasst.
+
+**Muza:** *(Offen, bitte ergänzen: ob, womit und wofür KI eingesetzt wurde und wie das Ergebnis geprüft wurde.)*
 
 ## Quellen
 
