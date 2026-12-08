@@ -241,7 +241,7 @@ Für jeden Prüfpunkt steht hier, ob er erfüllt ist und wo der Nachweis liegt. 
 
 | Prüfpunkt | Erfüllt | Nachweis |
 |---|---|---|
-| G1.1 W3C-Validator meldet auf allen Seiten 0 Fehler (Warnungen zulässig) | Ja (Stand 07.12.2026) | 0 Fehler und 0 Warnungen auf allen drei Seiten: [index.html](docs/nachweise/w3c-html-index.png), [erfassen.html](docs/nachweise/w3c-html-erfassen.png), [detail.html](docs/nachweise/w3c-html-detail.png). Am 08.12.2026 wurde das HTML nochmals leicht geändert; die Wiederholung der Prüfung ist unter [W3C](docs/nachweise/README.md#w3c) festgehalten. |
+| G1.1 W3C-Validator meldet auf allen Seiten 0 Fehler (Warnungen zulässig) | Ja | 0 Fehler und 0 Warnungen auf allen drei Seiten, geprüft am 08.12.2026 am Stand `1768e4e`: [index.html](docs/nachweise/w3c-html-index.png), [erfassen.html](docs/nachweise/w3c-html-erfassen.png), [detail.html](docs/nachweise/w3c-html-detail.png). Links zum Wiederholen unter [W3C](docs/nachweise/README.md#w3c). |
 | G1.2 Jede Seite hat genau ein main und ein h1, keine Überschriftenebene wird übersprungen | Ja | Jede Seite: 1 `main`, 1 `h1`. Reihenfolge der Überschriften: Übersicht h1, h2, h3; Erfassen h1, h2; Details h1, h2. In 12 Zuständen geprüft (alle Rollen, mit Meldungen). |
 | G1.3 Mind. 4 verschiedene semantische Elemente sind sinnvoll eingesetzt | Ja | 8 verschiedene: `header`, `nav`, `main`, `section`, `article`, `footer`, `form`, `table` (Übersicht alle 8, Erfassen und Details je 6). |
 | G1.4 Jedes Eingabefeld hat ein verknüpftes label und einen passenden type | Ja | Alle 15 Felder haben ein `label` mit `for`. Typen: `search` (Name), `date` (Datum), `number` (Lektionen), `radio` (Art der Absenz), dazu `select` und `textarea`. |

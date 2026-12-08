@@ -4,8 +4,8 @@ Stand: 08.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [
 
 | Nachweis | Ergebnis | Beleg |
 |---|---|---|
-| HTML gültig, W3C-Validator pro Seite (G1.1) | ✅ 3 Seiten, 0 Fehler, 0 Warnungen (Stand 07.12.2026, siehe [W3C](#w3c)) | [index.html](w3c-html-index.png), [erfassen.html](w3c-html-erfassen.png), [detail.html](w3c-html-detail.png) |
-| CSS gültig (W3C CSS-Validator, CSS Level 3 + SVG) | ✅ 0 Fehler, 4 Warnungen (Stand 07.12.2026, siehe [W3C](#w3c)) | [style.css](w3c-css.png) |
+| HTML gültig, W3C-Validator pro Seite (G1.1) | ✅ 3 Seiten, 0 Fehler, 0 Warnungen (geprüft am 08.12.2026, Stand `1768e4e`) | [index.html](w3c-html-index.png), [erfassen.html](w3c-html-erfassen.png), [detail.html](w3c-html-detail.png) |
+| CSS gültig (W3C CSS-Validator, CSS Level 3 + SVG) | ✅ 0 Fehler, 4 Warnungen (geprüft am 08.12.2026, Stand `1768e4e`, siehe unten) | [style.css](w3c-css.png) |
 | Jede Seite bei 375 px (G3.2, G3.4, G3.5) | ✅ 3 Seiten ohne horizontales Scrollen | [Übersicht](375px-uebersicht.png), [Erfassen](375px-erfassen-mit-feldfehlern.png), [Details](375px-detail.png) |
 | Konsole nach vollständigem Prozessdurchlauf (G4.1) | ✅ keine Fehler, keine Warnungen | [nach dem Prozessdurchlauf](konsole-nach-prozessdurchlauf.png), dazu pro Seite: [Übersicht](konsole-uebersicht.png), [Erfassen](konsole-erfassen.png), [Details](konsole-detail.png) |
 | Usability und Barrierefreiheit (G5.1 bis G5.5) | ✅ Tastaturtest ohne Maus bestanden, Fokus überall sichtbar, Rückmeldung nach jeder Aktion | [usability-barrierefreiheit.md](usability-barrierefreiheit.md), Screenshots: [Fokus im Filter](tastatur-fokus-filter.png), [Kopfzeile](tastatur-fokus-kopfzeile.png), [Liste](tastatur-fokus-liste.png), [Formular](tastatur-fokus-formular.png), [Rückmeldung bei 375 px](tastatur-rueckmeldung-375px.png) |
@@ -19,25 +19,24 @@ Stand: 08.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [
 
 ## W3C
 
-Geprüft wurden die Dateien so, wie sie auf GitHub liegen.
+Geprüft wurden die Dateien so, wie sie auf GitHub liegen: Stand `1768e4e` vom 08.12.2026. Das ist der letzte Stand, an dem HTML und CSS geändert wurden. Die vier Screenshots zeigen die Ergebnisseiten dieser Prüfung. In jedem Screenshot steht die geprüfte Adresse mit der Nummer des Commits.
 
-- **CSS:** Stand `5dba411` vom 07.12.2026, der Screenshot zeigt die Ergebnisseite.
-- **HTML:** Die drei Screenshots zeigen die Ergebnisseite vom Stand `44c5aed`. Der Stand `5dba411` wurde am 07.12.2026 über die Schnittstelle des Nu Html Checker (`out=json`) erneut geprüft: alle drei Seiten ohne Fehler und ohne Warnungen.
-- **Noch offen:** Am 08.12.2026 wurden HTML und CSS nochmals leicht geändert (Lademeldung auf allen Seiten; Knöpfe, Links und Formular sind im HTML ausgeblendet, bis sie gebraucht werden; alle Formularfelder gleich hoch). Die Prüfung mit diesem Stand wird wiederholt, sobald er auf GitHub liegt, und hier nachgetragen.
+| Datei | Prüfer | Ergebnis | Screenshot |
+|---|---|---|---|
+| `frontend/index.html` | [Nu Html Checker](https://validator.w3.org/nu/?doc=https://raw.githubusercontent.com/sma128041/WEB-Absenzentool/main/frontend/index.html&parser=html&laxtype=yes) | «Document checking completed. No errors or warnings to show.» | [w3c-html-index.png](w3c-html-index.png) |
+| `frontend/erfassen.html` | [Nu Html Checker](https://validator.w3.org/nu/?doc=https://raw.githubusercontent.com/sma128041/WEB-Absenzentool/main/frontend/erfassen.html&parser=html&laxtype=yes) | «Document checking completed. No errors or warnings to show.» | [w3c-html-erfassen.png](w3c-html-erfassen.png) |
+| `frontend/detail.html` | [Nu Html Checker](https://validator.w3.org/nu/?doc=https://raw.githubusercontent.com/sma128041/WEB-Absenzentool/main/frontend/detail.html&parser=html&laxtype=yes) | «Document checking completed. No errors or warnings to show.» | [w3c-html-detail.png](w3c-html-detail.png) |
+| `frontend/src/css/style.css` | [CSS-Validator](https://jigsaw.w3.org/css-validator/validator?uri=https://cdn.jsdelivr.net/gh/sma128041/WEB-Absenzentool@main/frontend/src/css/style.css&profile=css3svg) | «Gratulation! Es wurden keine Fehler gefunden.» | [w3c-css.png](w3c-css.png) |
 
-| Datei | Prüfer | Ergebnis |
-|---|---|---|
-| `frontend/index.html` | [Nu Html Checker](https://validator.w3.org/nu/?doc=https://raw.githubusercontent.com/sma128041/WEB-Absenzentool/main/frontend/index.html) | «No errors or warnings to show.» |
-| `frontend/erfassen.html` | [Nu Html Checker](https://validator.w3.org/nu/?doc=https://raw.githubusercontent.com/sma128041/WEB-Absenzentool/main/frontend/erfassen.html) | «No errors or warnings to show.» |
-| `frontend/detail.html` | [Nu Html Checker](https://validator.w3.org/nu/?doc=https://raw.githubusercontent.com/sma128041/WEB-Absenzentool/main/frontend/detail.html) | «No errors or warnings to show.» |
-| `frontend/src/css/style.css` | [CSS-Validator](https://jigsaw.w3.org/css-validator/validator?uri=https://cdn.jsdelivr.net/gh/sma128041/WEB-Absenzentool@main/frontend/src/css/style.css&profile=css3svg) | «Gratulation! Es wurden keine Fehler gefunden.» |
+Die Links wiederholen die Prüfung mit dem aktuellen Stand auf GitHub. Dazu zwei Hinweise:
 
-Die Links wiederholen die Prüfung mit dem aktuellen Stand auf GitHub. Der CSS-Validator braucht die Datei mit dem Typ `text/css`. GitHub liefert Rohdateien als `text/plain`, darum wird dieselbe Datei über jsDelivr geladen, das sie unverändert aus dem Repository holt.
+- GitHub liefert Rohdateien mit dem Typ `text/plain` statt `text/html`. Ohne Zusatz bricht der HTML-Validator darum mit «IO Error: Non-XML Content-Type: text/plain» ab, bevor er etwas prüft. Der Zusatz `&parser=html&laxtype=yes` in den Links sagt ihm, dass er die Datei trotzdem als HTML prüfen soll. Dasselbe erreicht man, wenn man auf <https://validator.w3.org/nu/> «Check by text input» wählt und den Inhalt der Datei einfügt.
+- Der CSS-Validator braucht die Datei mit dem Typ `text/css`. Darum wird dieselbe Datei über jsDelivr geladen, das sie unverändert aus dem Repository holt.
 
 Die 4 Warnungen im CSS sind keine Fehler:
 
-- Zeilen 66 und 245: Der Validator prüft Werte aus CSS-Variablen (`var(--…)`) nicht.
-- Zeile 665 (zweimal): `clip: rect(0 0 0 0)` in der Hilfsklasse `.visually-hidden`. Die Eigenschaft `clip` gilt als veraltet, und der Validator erwartet Kommas in `rect()`. Die Klasse versteckt Text nur für die Augen, Screenreader lesen ihn weiter vor.
+- Zeilen 66 und 249: Der Validator prüft Werte aus CSS-Variablen (`var(--…)`) nicht.
+- Zeile 670 (zweimal): `clip: rect(0 0 0 0)` in der Hilfsklasse `.visually-hidden`. Die Eigenschaft `clip` gilt als veraltet, und der Validator erwartet Kommas in `rect()`. Die Klasse versteckt Text nur für die Augen, Screenreader lesen ihn weiter vor.
 
 ## Ansicht 375 px
 
