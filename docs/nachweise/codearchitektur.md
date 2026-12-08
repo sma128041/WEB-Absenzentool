@@ -34,7 +34,7 @@ Jede HTML-Seite lädt genau ein Skript mit `<script type="module">`. Beide `pack
 
 | Modul | Verantwortung |
 |---|---|
-| `server.js` | Einstiegspunkt: startet Express, bindet Routen und Fehlerbehandlung ein |
+| `server.js` | Einstiegspunkt: startet Express, bindet Routen und Fehlerbehandlung ein, liefert beim Deployment das gebaute Frontend aus |
 | `db.js` | Datenbank: Verbindung, Tabellen, Testdaten |
 | `konstanten.js` | feste Werte: Status, Rollen, Übergänge, Grenzwerte |
 | `validierung.js` | Validierung der Eingaben aus der Anfrage (ohne Datenbank) |
@@ -84,7 +84,7 @@ Im Backend gilt dieselbe Aufteilung: `validierung.js` und `prozess.js` kennen ke
 
 | Modul | importiert | wird importiert von |
 |---|---|---|
-| `server.js` | `express`, die fünf Routen, `middleware/benutzer.js` | – (Einstiegspunkt) |
+| `server.js` | `express`, `node:path`, die fünf Routen, `middleware/benutzer.js` | – (Einstiegspunkt) |
 | `db.js` | `better-sqlite3`, `node:path`, `node:fs`, `konstanten.js` | `middleware/benutzer.js`, alle fünf Routen |
 | `konstanten.js` | – | `db.js`, `prozess.js`, `validierung.js`, `routes/absenzen.js`, `routes/benutzer.js`, `routes/unterricht.js` |
 | `validierung.js` | `konstanten.js` | `prozess.js`, `routes/absenzen.js` |

@@ -31,7 +31,7 @@ Grundlage sind die User Stories und UML-Diagramme in [`docs/spezifikationen/`](d
 | Datenbank | SQLite über [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) 13 | Datei `backend/data/absenzen.db`, wird beim ersten Start mit Testdaten erzeugt |
 | Tests | Testrunner von Node.js (`node --test`, ohne zusätzliche Pakete) | 40 automatische Tests für die Regeln, siehe [Bonus](#bonus) |
 
-Es sind keine Frameworks im Einsatz: kein JavaScript-Framework (React, Vue, Angular) und kein CSS-Framework (Bootstrap, Tailwind). Im Browser läuft nur eigenes HTML, CSS und JavaScript. Die einzigen Bibliotheken sind Express und better-sqlite3 im Backend und Vite als Entwicklungsserver.
+Es sind keine Frameworks im Einsatz: kein JavaScript-Framework (React, Vue, Angular) und kein CSS-Framework (Bootstrap, Tailwind). Im Browser läuft nur eigenes HTML, CSS und JavaScript. Die einzigen Bibliotheken sind Express und better-sqlite3 im Backend und Vite als Entwicklungsserver und für den Build.
 
 **Anmeldung (simuliert):** Es gibt kein Passwort. Oben rechts wählt man unter «Angemeldet als» eine Person. Das Frontend merkt sich die Auswahl im `sessionStorage` und schickt die ID bei jeder Anfrage im Header `X-Benutzer-Id` mit. Das Backend liest die Person in der Middleware `ladeBenutzer` und prüft bei jeder Aktion Rolle und Zuständigkeit.
 
@@ -104,7 +104,7 @@ Zeigt `npm install` im Backend eine Warnung zu `install-scripts` bei `better-sql
 ```bash
 # Terminal 1
 cd backend
-npm run dev
+npm start
 
 # Terminal 2
 cd frontend
@@ -114,6 +114,8 @@ npm run dev
 Danach im Browser öffnen: http://localhost:5173
 
 Server stoppen: `Ctrl + C`
+
+Zum Entwickeln gibt es im Backend auch `npm run dev`. Dann startet das Backend nach jeder Änderung am Code von selbst neu. Unter Windows haben wir beobachtet, dass es so gelegentlich auch ohne Änderung kurz neu startet. Darum steht oben `npm start`: Damit läuft das Backend durch, bis man es stoppt.
 
 **Testdaten neu laden:** Backend stoppen, den Ordner `backend/data/` löschen und das Backend wieder starten. Die Datenbank wird dann mit den Testdaten neu erzeugt.
 
@@ -128,6 +130,18 @@ npm test
 ```
 
 Die Tests brauchen keinen laufenden Server und keine Datenbank. Am Schluss steht `pass 16` (Backend) und `pass 24` (Frontend).
+
+### 6. Ohne Vite starten, wie beim Deployment (freiwillig)
+
+```bash
+cd frontend
+npm run build
+
+cd ../backend
+npm start
+```
+
+`npm run build` legt das fertige Frontend in den Ordner `frontend/dist`. Das Backend liefert diesen Ordner mit aus. Die ganze Anwendung läuft dann unter http://localhost:3000, ein zweites Terminal braucht es nicht. Wer danach am Frontend etwas ändert, startet wieder wie in Schritt 4 oder baut neu.
 
 ## Rollen und Beispielpersonen
 
@@ -276,9 +290,10 @@ Wie die fachlichen Kriterien (User Stories, Statusübergänge, Validierung) gepr
 ```text
 WEB-Absenzentool/
 ├── README.md
+├── render.yaml                Einstellungen für das Deployment auf Render
 ├── backend/
-│   ├── package.json           Abhängigkeiten und Scripts (npm run dev, npm test)
-│   ├── server.js              Express-Server, bindet die Routen ein (Port 3000)
+│   ├── package.json           Abhängigkeiten und Scripts (npm start, npm run dev, npm test)
+│   ├── server.js              Express-Server, bindet die Routen ein (Port 3000), liefert das gebaute Frontend aus
 │   ├── db.js                  Tabellen anlegen und Testdaten einfügen
 │   ├── konstanten.js          Status, Rollen, Übergänge, Grenzwerte
 │   ├── validierung.js         Eingaben prüfen: pruefeAbsenz, pruefeBegruendung
@@ -366,7 +381,7 @@ Abu hat sich die Änderungen von Claude zeigen und erklären lassen und sie selb
 | Express 5 (Bibliothek für das Backend) | <https://expressjs.com/> | MIT |
 | better-sqlite3 13 (Bibliothek für den Zugriff auf SQLite) | <https://github.com/WiseLibs/better-sqlite3> | MIT |
 | SQLite (Datenbank, in better-sqlite3 enthalten) | <https://sqlite.org/> | Public Domain |
-| Vite 8 (Entwicklungsserver, nur für die Entwicklung) | <https://vite.dev/> | MIT |
+| Vite 8 (Entwicklungsserver und Build des Frontends) | <https://vite.dev/> | MIT |
 | Node.js (Laufzeit und Testrunner) | <https://nodejs.org/> | MIT |
 | Schriften | keine eigenen Schriftdateien, es wird die Systemschrift des Geräts verwendet (`system-ui`) | – |
 | Bilder und Icons | keine fremden Bilder oder Icons. Das Symbol im Browser-Tab (`frontend/public/favicon.svg`, Kreis mit dem Buchstaben A) ist selbst erstellt, mit Claude. Pfeil, Plus und Stern sind Textzeichen. | – |

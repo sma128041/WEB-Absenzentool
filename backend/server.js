@@ -1,6 +1,8 @@
 // server.js – Einstiegspunkt des Backends: startet Express, bindet die Routen ein und
-// sorgt dafür, dass auch Fehler als JSON beantwortet werden.
+// sorgt dafür, dass auch Fehler als JSON beantwortet werden. Beim Deployment liefert
+// es zusätzlich das gebaute Frontend aus.
 
+import { resolve } from 'node:path';
 import express from 'express';
 import faecherRouter from './routes/faecher.js';
 import absenzenRouter from './routes/absenzen.js';
@@ -10,7 +12,10 @@ import klassenRouter from './routes/klassen.js';
 import { ladeBenutzer } from './middleware/benutzer.js';
 
 const app = express();
-const PORT = 3000;
+// Beim Deployment gibt der Anbieter den Port in der Umgebungsvariable PORT vor, sonst gilt 3000
+const PORT = process.env.PORT || 3000;
+// Ordner mit dem gebauten Frontend. Er entsteht mit «npm run build» im Ordner frontend.
+const FRONTEND_ORDNER = resolve(import.meta.dirname, '../frontend/dist');
 
 app.use(express.json());
 app.use('/api/faecher', faecherRouter);
@@ -27,6 +32,10 @@ app.get('/api/health', (req, res) => {
 app.use('/api', (req, res) => {
   res.status(404).json({ fehler: 'Diese Adresse gibt es nicht.' });
 });
+
+// Deployment: Das Backend liefert auch das gebaute Frontend aus. Beim Entwickeln gibt es
+// den Ordner nicht. Dann passiert hier nichts, und das Frontend kommt wie bisher von Vite.
+app.use(express.static(FRONTEND_ORDNER));
 
 /**
  * Fängt Fehler aus allen Routen ab und antwortet mit JSON statt mit einer HTML-Fehlerseite.

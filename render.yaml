@@ -1,0 +1,17 @@
+# render.yaml – Einstellungen für das Deployment auf Render (https://render.com).
+# Render liest diese Datei und erstellt daraus den Web Service. Erklärung im README unter «Deployment».
+services:
+  - type: web
+    name: absenzen-tool
+    runtime: node
+    plan: free
+    region: frankfurt
+    # Zuerst das Frontend bauen (ergibt frontend/dist), danach die Pakete des Backends installieren
+    buildCommand: cd frontend && npm install --include=dev && npm run build && cd ../backend && npm install
+    # Das Backend beantwortet die API und liefert das gebaute Frontend aus
+    startCommand: cd backend && npm start
+    # Render prüft mit dieser Adresse, ob die Anwendung läuft
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
