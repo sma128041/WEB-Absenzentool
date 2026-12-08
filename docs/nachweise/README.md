@@ -17,6 +17,7 @@ Stand: 08.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [
 | Fachliche Umsetzung (U1 bis U4) | ✅ jedes Akzeptanzkriterium von M1 bis M9 und S1 bis S5 einzeln geprüft, dazu Statusübergänge, Daten und Falscheingaben (86 Prüfungen) | [fachliche-umsetzung.md](fachliche-umsetzung.md) |
 | Automatische Tests im Repository (Bonus X3) | ✅ 40 Tests bestanden (`npm test` in `backend/` und `frontend/`), auch auf dem Laptop unter Windows | [backend/tests](../../backend/tests), [frontend/tests](../../frontend/tests) |
 | Test von null (A02) | ✅ frisch geklont und installiert in 22 Sekunden, Anwendung läuft, Testdaten vorhanden | [test-von-null.md](test-von-null.md) |
+| Deployment (Bonus X4) | ✅ öffentlich erreichbar unter <https://absenzen-tool.onrender.com>, 48 Prüfungen an der veröffentlichten Seite bestanden | [deployment.md](deployment.md), Screenshots: [Seite](deployment-seite.png), [Render](deployment-render.png) |
 
 ## W3C
 

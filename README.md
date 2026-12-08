@@ -4,6 +4,7 @@ Webanwendung zum Erfassen, Melden und Entschuldigen von Absenzen – Projekt WEB
 
 - **Projektname:** Absenzen-Tool
 - **Gruppe:** Muza, Abu und Sabri
+- **Online ausprobieren:** <https://absenzen-tool.onrender.com> (der erste Aufruf kann bis zu einer Minute dauern, siehe [Deployment](#deployment))
 
 ## Projekt
 
@@ -246,10 +247,30 @@ An diesen Stellen lässt die Spezifikation etwas offen, und wir haben es so fest
 | X1 | Eigenes Backend mit REST-API und persistenter Datenbank | Ja | Node.js mit Express: 10 Adressen unter `/api` (GET, POST, PUT, PATCH, DELETE), Antworten immer als JSON. Die Daten liegen in einer SQLite-Datei und sind nach einem Neustart noch da. Fremdschlüssel, eindeutige Schlüssel und Transaktionen halten die Daten sauber. | `backend/`, Übersicht der API unter [Technik](#technik) |
 | X2 | Anmeldung mit Rollen, serverseitig geprüft | Teilweise | Rolle und Zuständigkeit prüft das Backend bei jeder Anfrage (ohne gültige Person 401, ohne Recht 403). Die Anmeldung selbst ist simuliert: Man wählt eine Person, es gibt kein Passwort. | `backend/middleware/benutzer.js`, `backend/prozess.js`, `backend/routes/absenzen.js` |
 | X3 | Automatisierte Tests, lauffähig im Repository | Ja | 40 Tests mit dem Testrunner von Node.js: Eingabeprüfung, Statusübergänge und Rechte, Filter, Sortierung, Kennzahlen und gleiche Konstanten in Frontend und Backend. Start mit `npm test` in `backend/` und in `frontend/`. | `backend/tests/`, `frontend/tests/` |
-| X4 | Deployment | Nein | – | – |
+| X4 | Deployment | Ja | Die Anwendung ist öffentlich erreichbar: <https://absenzen-tool.onrender.com>. Sie läuft beim Anbieter Render als ein einziger Web Service: Das Backend beantwortet dort die API und liefert auch das gebaute Frontend aus. Mehr unter [Deployment](#deployment). | `render.yaml`, `backend/server.js`, [Nachweis](docs/nachweise/deployment.md) |
 | X5 | Weitere Leistung | Ja | Alle fünf Should-Stories sind umgesetzt (verlangt ist die Hälfte). Die ganze Anwendung lässt sich mit der Tastatur bedienen, Lighthouse Accessibility ergibt auf allen drei Seiten 100. Das Backend prüft jede Eingabe selbst noch einmal und meldet das betroffene Feld (`{ fehler, feld }`). | [docs/nachweise](docs/nachweise/README.md) |
 
 Nicht umgesetzt sind die Could-Stories C1 (Anmelden mit E-Mail und Passwort), C2 (Warnung bei Absenzengrenze) und C3 (CSV-Export).
+
+## Deployment
+
+Die Anwendung ist öffentlich erreichbar: **<https://absenzen-tool.onrender.com>**
+
+Sie läuft beim Anbieter [Render](https://render.com/) im kostenlosen Tarif. Alle Einstellungen stehen in der Datei `render.yaml` in diesem Repository.
+
+So funktioniert es:
+
+1. Render holt den Code aus diesem Repository (Branch `main`).
+2. Build: Render installiert die Pakete und baut das Frontend mit `npm run build`. Das Ergebnis liegt im Ordner `frontend/dist`.
+3. Start: Render startet das Backend mit `npm start`. Das Backend beantwortet die API unter `/api` und liefert zusätzlich den Ordner `frontend/dist` aus (`express.static` in `backend/server.js`). Darum braucht es nur einen Dienst und keinen Proxy.
+4. Den Port gibt Render in der Umgebungsvariable `PORT` vor. `server.js` liest ihn. Ohne diese Variable gilt wie bisher 3000.
+
+Gut zu wissen:
+
+- Im kostenlosen Tarif schläft die Seite nach 15 Minuten ohne Besuch ein. Der erste Aufruf danach dauert bis zu einer Minute ([Angabe von Render](https://render.com/docs/free)).
+- Die Datenbank-Datei bleibt bei Render nicht erhalten. Nach jedem Neustart gelten wieder die Testdaten.
+- Wie lokal gibt es keine echte Anmeldung. Wer die Adresse kennt, kann die Testdaten ansehen und ändern. Es sind nur erfundene Daten.
+- Erste Veröffentlichung: 08.12.2026 mit dem Commit `6909e25`. Geprüft wurde die veröffentlichte Seite mit 48 Prüfungen, siehe [Nachweis](docs/nachweise/deployment.md).
 
 ## Nachweis Basisanforderungen
 
@@ -348,7 +369,7 @@ Die Arbeit ist in einer gemeinsamen To-do-Liste aufgeteilt. Die Tabelle zeigt, w
 |---|---|---|---|
 | Backend | Server und Datenbank aufgesetzt, Tabellen, erste Routen (Fächer, Klassen, Benutzer, Unterricht, GET und POST `/api/absenzen`) | Konstanten, Middleware `ladeBenutzer`, Filter nach Rolle, `fach_id` in GET `/api/absenzen`, Routen GET `/:id`, PATCH `/status`, PUT und DELETE | Testdaten in `db.js`, Prüfungen mit `{ fehler, feld }`, Datum beim Melden prüfen |
 | Frontend | HTML- und CSS-Grundgerüst, `api.js`, Erfassen-Formular, Übersicht lädt die Liste | Konstanten, `sitzung.js`, Kopfzeile «Angemeldet als», Detailseite mit Aktionen und Verlauf, Erfassen je Rolle, Bearbeiten-Modus | `filter.js`, Übersicht mit Filter, Sortierung, Kennzahlen und Leerzustand, `validierung.js`, Feldfehler, Löschen-Knopf |
-| Qualität | – | – | Aufräumen (JSDoc, Funktionslänge, verbotene Muster), Codearchitektur (Module, Konstanten, gemeinsame Funktionen), Usability und Barrierefreiheit, automatische Tests (`npm test`), Gesamttest, Kontrolle aller Bewertungskriterien, Nachweise, Test von null |
+| Qualität | – | – | Aufräumen (JSDoc, Funktionslänge, verbotene Muster), Codearchitektur (Module, Konstanten, gemeinsame Funktionen), Usability und Barrierefreiheit, automatische Tests (`npm test`), Gesamttest, Kontrolle aller Bewertungskriterien, Nachweise, Test von null, Deployment bei Render |
 | Dokumentation | Installationsanleitung, Spezifikationen im Repository | Nachweisordner | README |
 
 Das Grundgerüst aus Oktober und November wurde über Sabris Konto `sma128041` committet. Seit Dezember committen Muza und Abu ihre Teile selbst.
@@ -368,7 +389,7 @@ Wir haben KI-Werkzeuge eingesetzt. Die Tabelle zeigt pro Bereich, ob und wofür,
 | CSS | Ja | Sabri: Grundgerüst des Stylesheets (KI laut Commit-Meldungen). Abu mit Claude: Fokusrahmen, Kontraste, Ansicht bei 375 px, einheitliche Formularfelder. | W3C CSS-Validator, Vergleich der Seiten bei 375, 768 und 1280 px, Kontraste nachgemessen |
 | JavaScript | Ja | Abu mit Claude: `filter.js`, `validierung.js`, Übersicht mit Filter, Sortierung und Kennzahlen, Feldfehler, Aufteilung in Module, JSDoc, automatische Tests. | ESLint, automatische Tests (`npm test`), Tests im Browser in allen Rollen, Konsole ohne Fehler |
 | Daten | Ja | Abu mit Claude: Testdaten in `db.js` (12 Absenzen in allen Status mit Verlauf, erfundene Personen). | Kennzahlen von Hand nachgerechnet, Verlauf jeder Absenz mit ihrem Status verglichen, Kontrolle auf echte Namen und Passwörter |
-| Backend | Ja | Abu mit Claude: Eingabeprüfung mit `{ fehler, feld }`, Datumsregeln, Aufteilung in `validierung.js` und `prozess.js`, automatische Tests. | automatische Tests, alle Statusübergänge mit allen Personen über die API probiert, Anfragen mit falschen Werten |
+| Backend | Ja | Abu mit Claude: Eingabeprüfung mit `{ fehler, feld }`, Datumsregeln, Aufteilung in `validierung.js` und `prozess.js`, automatische Tests, Deployment bei Render (`render.yaml`, Ausliefern des gebauten Frontends in `server.js`). | automatische Tests, alle Statusübergänge mit allen Personen über die API probiert, Anfragen mit falschen Werten, veröffentlichte Seite im Browser durchgespielt |
 
 Abu hat sich die Änderungen von Claude zeigen und erklären lassen und sie selbst committet. Die Texte in diesem README und im Ordner `docs/nachweise` sind ebenfalls mit Claude entstanden.
 
@@ -383,6 +404,7 @@ Abu hat sich die Änderungen von Claude zeigen und erklären lassen und sie selb
 | SQLite (Datenbank, in better-sqlite3 enthalten) | <https://sqlite.org/> | Public Domain |
 | Vite 8 (Entwicklungsserver und Build des Frontends) | <https://vite.dev/> | MIT |
 | Node.js (Laufzeit und Testrunner) | <https://nodejs.org/> | MIT |
+| Render (Anbieter für das Deployment, kostenloser Tarif) | <https://render.com/> | Dienst, kein Code im Projekt |
 | Schriften | keine eigenen Schriftdateien, es wird die Systemschrift des Geräts verwendet (`system-ui`) | – |
 | Bilder und Icons | keine fremden Bilder oder Icons. Das Symbol im Browser-Tab (`frontend/public/favicon.svg`, Kreis mit dem Buchstaben A) ist selbst erstellt, mit Claude. Pfeil, Plus und Stern sind Textzeichen. | – |
 | Fremder Code | kein kopierter Code aus anderen Projekten. Weitere Pakete in `node_modules` kommen als Abhängigkeiten von Express, better-sqlite3 und Vite mit (Lizenzen laut `package-lock.json`: MIT, ISC, BSD-3-Clause, Apache-2.0, MPL-2.0). | – |
@@ -391,5 +413,6 @@ Zum Nachschlagen:
 
 - MDN Web Docs (HTML, CSS, JavaScript, `FormData`, `fetch`, `aria-invalid`): <https://developer.mozilla.org/de/>
 - Dokumentation von Node.js (Testrunner): <https://nodejs.org/docs/latest/api/test.html>
+- Dokumentation von Render (Datei `render.yaml`, kostenloser Tarif): <https://render.com/docs/blueprint-spec>, <https://render.com/docs/free>
 - Unterlagen des Moduls WEB I an der GIBB
 - KI: siehe [KI-Deklaration](#ki-deklaration)
