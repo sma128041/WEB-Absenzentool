@@ -97,6 +97,8 @@ cd ../frontend
 npm install
 ```
 
+Zeigt `npm install` im Backend eine Warnung zu `install-scripts` bei `better-sqlite3`, ist das in Ordnung. Die Bibliothek bringt fertige Dateien für Windows, macOS und Linux mit, man muss nichts freigeben.
+
 ### 4. Starten (zwei Terminals)
 
 ```bash

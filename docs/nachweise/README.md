@@ -15,7 +15,8 @@ Stand: 08.12.2026 · Geprüft von Abu mit Claude (KI), siehe KI-Deklaration im [
 | Codearchitektur (U5.1 bis U5.5) | ✅ 22 ES-Module mit klarer Aufgabe, Statuswerte nur in den Konstanten, gemeinsame Funktionen statt kopierter Stellen | [codearchitektur.md](codearchitektur.md) |
 | Gesamttest in allen Rollen | ✅ 5 Fehler gefunden und behoben; nach allen Änderungen 376 automatische Prüfungen bestanden | [gesamttest.md](gesamttest.md) |
 | Fachliche Umsetzung (U1 bis U4) | ✅ jedes Akzeptanzkriterium von M1 bis M9 und S1 bis S5 einzeln geprüft, dazu Statusübergänge, Daten und Falscheingaben (86 Prüfungen) | [fachliche-umsetzung.md](fachliche-umsetzung.md) |
-| Automatische Tests im Repository (Bonus X3) | ✅ 40 Tests bestanden (`npm test` in `backend/` und `frontend/`) | [backend/tests](../../backend/tests), [frontend/tests](../../frontend/tests) |
+| Automatische Tests im Repository (Bonus X3) | ✅ 40 Tests bestanden (`npm test` in `backend/` und `frontend/`), auch auf dem Laptop unter Windows | [backend/tests](../../backend/tests), [frontend/tests](../../frontend/tests) |
+| Test von null (A02) | ✅ frisch geklont und installiert in 22 Sekunden, Anwendung läuft, Testdaten vorhanden | [test-von-null.md](test-von-null.md) |
 
 ## W3C
 
