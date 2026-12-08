@@ -395,21 +395,6 @@ Wir haben KI-Werkzeuge eingesetzt. Die Tabelle zeigt pro Bereich, ob und wofür,
 
 Abu hat sich die Änderungen von Claude zeigen und erklären lassen und sie selbst committet. Die Texte in diesem README und im Ordner `docs/nachweise` sind ebenfalls mit Claude entstanden.
 
-**Sabri** (Claude von Anthropic)
-
-| Bereich | Wofür | Wie das Ergebnis geprüft wurde |
-|---|---|---|
-| HTML und CSS | Grundgerüst der drei Seiten und das gemeinsame Stylesheet mit Claude erstellt. Später die Pfade und die Einbindung der Skripte für Vite angepasst. | Seiten im Browser bei 375 und 1280 px angeschaut, Suche nach `style=` und `!important` |
-| Projektaufbau | Anleitung für Vite und Express, `vite.config.js` (drei Seiten, Proxy für `/api`), `.gitignore`, Installationsanleitung im README | Frontend und Backend lokal gestartet, Proxy mit `/api/health` getestet, Anleitung auf dem eigenen Rechner durchgespielt |
-| Datenbank | `db.js`: Aufbau und Tabelle `faecher` mit Erklärungen von Claude selbst geschrieben. Die Tabellen `klassen`, `unterricht` und `absenzen` selbst entworfen und von Claude korrigieren lassen. Den Umbau auf eine Tabelle `benutzer` mit Rolle und die Tabelle `verlauf` hat Claude geschrieben. | Backend gestartet, Fehlermeldungen (Syntax, SQL, Fremdschlüssel) selbst nachverfolgt |
-| Backend-Routen | Aufbau mit dem Express-Router von Claude erklärt, `faecher.js` und `klassen.js` nach diesem Muster. Rollenfilter in `benutzer.js` mit Claude. `POST /api/absenzen` (Prüfung, Transaktion mit Verlauf, Fehlerbehandlung) auf Basis eines eigenen Entwurfs von Claude überarbeitet. `GET /api/absenzen` mit `JOIN` und `unterricht.js` von Claude. | Anfragen im Browser und in der Konsole geschickt, auch mit falschen Werten und doppelten Absenzen |
-| Frontend-JavaScript | Erste Versionen von `api.js`, `darstellung.js` (Dropdowns, Tabellenzeilen aus der Vorlage), Formular in `erfassen.js` und Liste in `uebersicht.js` mit Claude | Im Browser durchgespielt, Konsole auf Fehler geprüft |
-| Spezifikation | User Stories, UML-Diagramme (Use Case, drei Aktivitätsdiagramme, Zustand, Sequenz) und das nachträgliche Mockup von Claude erstellt, auf Grundlage unseres Canvas und des Codes | Diagramme und User Stories mit dem Canvas und der Umsetzung abgeglichen |
-
-Claude hat mir ausserdem die Konzepte erklärt (Module, Proxy, `fetch`, SQL, Router) und bei der Fehlersuche geholfen. Die Erklärungen habe ich nachvollzogen, viele Teile selbst eingetippt und angepasst.
-
-**Muza:** *(Offen, bitte ergänzen: ob, womit und wofür KI eingesetzt wurde und wie das Ergebnis geprüft wurde.)*
-
 ## Quellen
 
 | Was | Quelle | Lizenz |
