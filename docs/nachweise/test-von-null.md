@@ -1,6 +1,6 @@
 # Test von null
 
-Datum: 08.12.2026 · Durchgeführt von Abu auf seinem Laptop, ausgewertet mit Claude (KI), siehe KI-Deklaration im README · Stand: `14fa1af`
+Datum: 08.12.2026 · Durchgeführt von Abu auf seinem Laptop, ausgewertet mit Claude (KI), siehe KI-Deklaration im README · Stand: `14fa1af`, am selben Tag ergänzt um den Start auf fremden Rechnern
 
 Die Frage war: Lässt sich das Projekt nach der Anleitung im README frisch von GitHub holen und in höchstens 5 Minuten starten (Pflichtabgabe A02)? Und enthält es keine echten Daten oder Passwörter (A15)?
 
@@ -48,8 +48,24 @@ Geprüft am Stand `14fa1af`:
 - 75 Dateien. Nicht dabei sind `node_modules`, die Datenbank, `.env`-Dateien und Einstellungen des Editors (siehe `.gitignore`).
 - Die Testdaten enthalten nur erfundene Personen mit Adressen auf `example.com`. Passwörter, Schlüssel oder Tokens gibt es nicht: Eine Suche über alle Dateien findet diese Wörter nur in Erklärungen («es gibt kein Passwort») und im leeren Feld `passwort_hash`.
 
-## Was dieser Test nicht zeigt
+## Start von null auf fremden Rechnern
 
-- Getestet wurde auf Abus eigenem Laptop in einem neuen Ordner, nicht auf einem fremden Rechner. npm hatte die Pakete vielleicht schon im Zwischenspeicher. Auf einem anderen Rechner kann das Installieren darum länger dauern.
-- Getestet wurde unter Windows mit Node.js 26 und in Chromium. macOS, Linux, Node.js 22 und Firefox sind nicht getestet.
-- In alten Commits (31.10. bis 04.12.2026) stehen in früheren Testdaten noch echte Namen, in Commits vom 31.10. und 01.11.2026 auch ein Passwort im Klartext. Der aktuelle Stand ist sauber, die alten Commits bleiben aber in der Historie sichtbar.
+Am 08.12.2026 wurde das Projekt noch zweimal frisch von GitHub geholt, beide Male auf einem Rechner, der nicht der Gruppe gehört. Auf beiden läuft Linux.
+
+| Wo | Was | Ergebnis |
+|---|---|---|
+| Server von Render (Deployment, Stand `6909e25`) | frisch geklont, `npm install` im Frontend und im Backend, `npm run build`, `npm start`. Das sind die Schritte 3 und 6 im README, festgehalten in `render.yaml` | ✅ nach rund 2 Minuten erreichbar unter <https://absenzen-tool.onrender.com>, 48 Prüfungen im Browser bestanden, siehe [deployment.md](deployment.md) |
+| Testumgebung von Claude (Linux, Node.js 22.23.5, Stand `41ab10e`) | frisch geklont in 2 Sekunden, `npm test` im Backend und im Frontend, ESLint | ✅ 16 von 16 und 24 von 24 Tests bestanden, ESLint ohne Meldung. Pakete lassen sich dort nicht installieren, darum wurde die Anwendung dort nicht gestartet |
+
+Seit dem 08.12.2026 nennt das README beim Starten des Backends `npm start` statt `npm run dev`. Der Unterschied: Das Backend startet nicht mehr von selbst neu, wenn sich eine Datei ändert (Grund siehe [deployment.md](deployment.md)). Auf Abus Laptop läuft es so, die Anwendung zeigt wie vorher 8 Personen und 12 Absenzen.
+
+## Was diese Tests nicht zeigen
+
+- Der Start mit zwei Terminals (README Schritt 4) lief nur auf Abus eigenem Laptop, unter Windows mit Node.js 26. npm hatte die Pakete dort vielleicht schon im Zwischenspeicher. Auf einem anderen Rechner kann das Installieren darum länger dauern.
+- macOS ist nicht getestet.
+- Im Browser geprüft wurde nur mit Chromium (gleiche Technik wie Chrome). Firefox ist nicht getestet.
+- Welche Node.js-Version der Server von Render wirklich benutzt, haben wir nicht nachgesehen. Eingestellt ist 24.22.1.
+
+## Alte Commits
+
+In 14 Commits vom 31.10. bis 04.12.2026 standen in den Testdaten (`backend/db.js`) zwei echte Namen und ein Passwort im Klartext. Die E-Mail-Adressen waren schon damals erfunden (`example.com`). Bis am 01.11.2026 lag auch die Datenbank-Datei mit diesen Daten im Repository. Seit dem Commit `cda25eb` vom 04.12.2026 gibt es nur noch erfundene Personen ohne Passwort, und die Datenbank-Datei steht in `.gitignore`. Der aktuelle Stand ist sauber. Die alten Commits bleiben aber in der Historie sichtbar.
